@@ -58,6 +58,12 @@ export const ui = StyleSheet.create({
     flexWrap: "wrap",
   },
   grow: { flex: 1 },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: ds.spacing[3],
+  },
+  headerTitle: { flex: 1, minWidth: 0 },
   heading: {
     ...ds.textStyles.title,
     color: ds.colors.text.primary,
@@ -331,9 +337,9 @@ export function Page({
       contentContainerStyle={[ui.content, embedded && {paddingBottom: getBottomTabContentPadding(insets.bottom, 48)}]}
       scrollViewProps={{ keyboardShouldPersistTaps: "handled" }}
     >
-      {!embedded && <View style={ui.row}>
+      {!embedded && <View style={ui.header}>
         <BackButton onPress={() => nav.goBack()} />
-        <Text style={[ui.heading, ui.grow]}>{title}</Text>
+        <Text accessibilityRole="header" style={[ui.heading, ui.headerTitle]} numberOfLines={2}>{title}</Text>
         {headerAction}
       </View>}
       {children}

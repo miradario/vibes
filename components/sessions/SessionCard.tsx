@@ -2,15 +2,22 @@ import React from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "../Typography";
 import Icon from "../Icon";
+import Avatar from "../Avatar";
 import { cardStyles } from "../ui/surfaceStyles";
 import { sessionNeedsStudent, sessionStatusLabel, sessionWhen, type StudentSession } from "../../src/sessions/sessions";
+import { CHECKOUT_PROCESSING_LABEL } from "../../src/sessions/checkoutReturn";
+import { useCheckoutProcessing, useOrganizerProfilePhoto } from "../../src/sessions/sessionsQueries";
 import * as ds from "../../src/theme/tokens";
 
-/** Card of a student session: title, facilitator, date and a status pill. Needs-action
- * sessions (confirm or pay) use the accent card tone so they stand out in lists. */
+/** Card of a student session: facilitator thumbnail, title, facilitator, date and a status pill.
+ * Needs-action sessions (confirm or pay) use the accent card tone so they stand out in lists. */
 export default function SessionCard({ session, onPress }: { session: StudentSession; onPress: () => void }) {
+  const photo = useOrganizerProfilePhoto(session.organizer_id);
+  const checkoutProgress = useCheckoutProcessing(session.order_id);
   const needs = sessionNeedsStudent(session);
-  const status = needs === "pay" ? "Pago pendiente" : sessionStatusLabel(session);
+  const status = checkoutProgress.isProcessing
+    ? CHECKOUT_PROCESSING_LABEL
+    : needs === "pay" ? "Pago pendiente" : sessionStatusLabel(session);
   return (
     <TouchableOpacity
       accessibilityRole="button"
@@ -19,6 +26,7 @@ export default function SessionCard({ session, onPress }: { session: StudentSess
       onPress={onPress}
       style={[needs ? cardStyles.accent : cardStyles.base, cardStyles.padding, s.card]}
     >
+      <Avatar uri={photo.data} size={ds.componentSize.cardThumb} shape="rounded" borderRadius={ds.radii.md} style={s.photo} />
       <View style={s.copy}>
         <Text style={s.title} numberOfLines={2}>{session.title}</Text>
         <Text style={s.meta} numberOfLines={1}>{session.organizer_name}</Text>
@@ -34,6 +42,7 @@ export default function SessionCard({ session, onPress }: { session: StudentSess
 
 const s = StyleSheet.create({
   card: { flexDirection: "row", alignItems: "center", gap: ds.spacing[3] },
+  photo: { width: ds.componentSize.cardThumb, height: ds.componentSize.cardThumb, borderRadius: ds.radii.md, overflow: "hidden" },
   copy: { flex: 1, gap: ds.spacing[1], minWidth: 0 },
   title: { ...ds.textStyles.subtitle, color: ds.colors.text.primary },
   meta: { ...ds.textStyles.bodySmall, color: ds.colors.text.secondary },

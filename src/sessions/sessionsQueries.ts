@@ -1,11 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigation } from "@react-navigation/native";
+import { useEffect, useState } from "react";
 import * as WebBrowser from "expo-web-browser";
 import { useAuthSession } from "../auth/auth.queries";
+import {
+  armCheckoutReturn, CHECKOUT_POLL_INTERVAL_MS, checkoutReturnedSuccessfully, clearCheckoutReturn,
+  extendCheckoutReturnIgnore, getCheckoutProcessing, markCheckoutProcessing, shouldPollCheckoutPayments,
+  subscribeCheckoutProcessing, syncCheckoutProcessingWithSessions, takeCapturedCheckoutReturnUrl,
+  waitForCheckoutReturnUrl,
+} from "./checkoutReturn";
 import { organizersWithAvailability, withActiveAvailability } from "./professionals";
 import { useSesionesEnabled } from "../featureFlags/useSesionesEnabled";
 import { supabase } from "../lib/supabase";
 import { withBootTimeout } from "../lib/startupBoot";
-import { dayStartISO, hasPendingMercadoPayment, sessionDay, sessionReturnUrl, type SessionPaymentMethod } from "./sessions";
+import { dayStartISO, sessionDay, sessionReturnUrl, type SessionPaymentMethod } from "./sessions";
 import {
   bookSession, cancelSession, loadAllAvailability, setSessionPaymentMethod, loadOrganizerAvailability, loadOrganizerContact, loadServicePricing, loadStudentSessions,
   requestCheckoutUrl, reserveSession, respondToSession, type RpcClient,
@@ -19,6 +27,7 @@ export const sessionKeys = {
   all: ["sessions"] as const,
   mine: (userId?: string) => ["sessions", "mine", userId ?? "anonymous"] as const,
   organizer: (organizerId: string) => ["sessions", "organizer", organizerId] as const,
+  organizerPhoto: (organizerId: string) => ["sessions", "organizer-photo", organizerId] as const,
   contact: (organizerId: string) => ["sessions", "contact", organizerId] as const,
   pricing: (organizerId: string) => ["sessions", "pricing", organizerId] as const,
 };
@@ -32,8 +41,28 @@ export function useStudentSessions() {
     queryFn: () => withBootTimeout(loadStudentSessions(client), 15000, "student sessions"),
     staleTime: 15000,
     retry: 1,
-    // Poll online pending orders, including sessions scheduled by the facilitator.
-    refetchInterval: (query) => (query.state.data?.sessions.some(hasPendingMercadoPayment) ? 5000 : false),
+    // Poll only after a successful Mercado Pago return, up to CHECKOUT_POLL_MAX_MS. Otherwise refetch on focus.
+    refetchInterval: (query) => {
+      const sessions = query.state.data?.sessions;
+      syncCheckoutProcessingWithSessions(sessions);
+      return shouldPollCheckoutPayments(sessions) ? CHECKOUT_POLL_INTERVAL_MS : false;
+    },
+  });
+}
+
+
+/** Foto del facilitador (`learning_profiles.image_url`). `portal_student_sessions('list')` no la devuelve. */
+export function useOrganizerProfilePhoto(organizerId: string | undefined) {
+  return useQuery({
+    queryKey: sessionKeys.organizerPhoto(organizerId ?? ""),
+    enabled: Boolean(organizerId),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("learning_profiles").select("image_url").eq("id", organizerId!).maybeSingle();
+      if (error) throw error;
+      return data?.image_url ?? null;
+    },
+    staleTime: 5 * 60_000,
+    retry: 1,
   });
 }
 
@@ -81,6 +110,19 @@ type SessionAction =
   | { action: "accept"; id: string }
   | { action: "decline"; id: string };
 
+
+/** Shared "Procesando pago…" state for a recent checkout return (survives leaving SessionDetail). */
+export function useCheckoutProcessing(orderId?: string | null) {
+  const [, bump] = useState(0);
+  useEffect(() => subscribeCheckoutProcessing(() => bump((count) => count + 1)), []);
+  const entry = getCheckoutProcessing(orderId);
+  return {
+    entry,
+    isProcessing: entry?.state === "processing",
+    showRetryWarning: entry?.state === "expired",
+  };
+}
+
 export function useSessionMutation() {
   const queryClient = useQueryClient();
   const enabled = useSesionesEnabled();
@@ -103,22 +145,51 @@ export function useSessionMutation() {
   });
 }
 
-/** Opens the Mercado Pago web checkout (facilitator's account) and refreshes the session when it closes. */
+function dismissCheckoutBrowser() {
+  try { WebBrowser.dismissAuthSession(); } catch { /* already closed, or no session on this platform */ }
+}
+
+/** Opens the Mercado Pago web checkout. On a successful return, closes the browser, opens Mis reservas
+ * and marks the order as processing until the webhook confirms or CHECKOUT_POLL_MAX_MS elapses. */
 export function useSessionCheckout() {
   const queryClient = useQueryClient();
+  const nav = useNavigation<any>();
   return useMutation({
     mutationFn: async ({ orderId, bookingId }: { orderId: string; bookingId: string }) => {
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (!token) throw new Error("Iniciá sesión nuevamente para continuar con el pago.");
       const url = await requestCheckoutUrl(fetch, PORTAL_URL, token, orderId);
-      // Mercado Pago's back_urls point at com.gurudevelopers.vibes://session/<id>: the auth session
-      // closes on that redirect and the student is back on the session detail. If the portal still
-      // returns to the web, the student closes the browser and we refresh the same way.
-      return await WebBrowser.openAuthSessionAsync(url, sessionReturnUrl(bookingId));
+      armCheckoutReturn(bookingId);
+      const returnUrl = sessionReturnUrl(bookingId);
+      // The OS may deliver the return URL to Linking instead of (or as well as) the auth session.
+      const result = await Promise.race([
+        WebBrowser.openAuthSessionAsync(url, returnUrl),
+        waitForCheckoutReturnUrl(bookingId).then((captured) => (
+          captured ? { type: "success" as const, url: captured } : new Promise<never>(() => {})
+        )),
+      ]);
+      dismissCheckoutBrowser();
+      const returnedUrl = (result.type === "success" ? result.url : null) ?? takeCapturedCheckoutReturnUrl();
+      if (checkoutReturnedSuccessfully(returnedUrl, bookingId)) {
+        return { outcome: "paid" as const, bookingId, orderId, url: returnedUrl ?? undefined, type: "success" as const };
+      }
+      clearCheckoutReturn();
+      return { outcome: "cancel" as const, bookingId, orderId, type: result.type, url: returnedUrl ?? undefined };
     },
     retry: false,
-    // The payment is credited by the webhook; the return URL never marks it as paid.
+    onSuccess: (result) => {
+      if (result.outcome !== "paid") return;
+      extendCheckoutReturnIgnore();
+      markCheckoutProcessing(result.orderId, result.bookingId);
+      // ClassesTab is the Activities tab (label follows the clases/sesiones flags). `section: "mine"` opens Mis reservas.
+      nav.navigate("Tab", { screen: "ClassesTab", params: { section: "mine" } });
+    },
+    onError: () => {
+      dismissCheckoutBrowser();
+      clearCheckoutReturn();
+    },
+    // The payment is credited by the webhook; the return URL never marks it as paid. Cancel/dismiss stays put and refreshes.
     onSettled: () => queryClient.invalidateQueries({ queryKey: sessionKeys.all }),
   });
 }

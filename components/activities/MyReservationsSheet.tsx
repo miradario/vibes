@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import { ScrollView, StyleSheet, TouchableOpacity, View, useWindowDimensions } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View, useWindowDimensions } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AnimatedSheetModal from "../AnimatedSheetModal";
@@ -7,6 +7,7 @@ import Icon from "../Icon";
 import { Text } from "../Typography";
 import MyReservations from "./MyReservations";
 import type { ActivitiesKind } from "../../src/featureFlags/activities";
+import { useStudentSessions } from "../../src/sessions/sessionsQueries";
 import * as ds from "../../src/theme/tokens";
 
 /** Share of the window the sheet takes (tall sheet, below the status bar). */
@@ -21,6 +22,7 @@ export default function MyReservationsSheet({ visible, onClose, kinds }: { visib
   const nav = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
+  const sessions = useStudentSessions();
   const pending = useRef<{ route: string; params?: Record<string, unknown> } | null>(null);
   const sheetHeight = Math.min(Math.round(height * SHEET_HEIGHT), height - insets.top - ds.spacing[4]);
   return (
@@ -40,7 +42,18 @@ export default function MyReservationsSheet({ visible, onClose, kinds }: { visib
           <Icon name="close" size={ds.iconSize.lg} color={ds.colors.icon.default} />
         </TouchableOpacity>
       </View>
-      <ScrollView style={s.scroll} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        style={s.scroll}
+        contentContainerStyle={s.content}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={sessions.isFetching && !sessions.isLoading}
+            onRefresh={() => void sessions.refetch()}
+            tintColor={ds.colors.base.mustard}
+          />
+        }
+      >
         <MyReservations kinds={kinds} navigate={(route, params) => { pending.current = { route, params }; onClose(); }} />
       </ScrollView>
     </AnimatedSheetModal>

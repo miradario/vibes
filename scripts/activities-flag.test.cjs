@@ -135,13 +135,17 @@ test('Mis reservas links history and class detail, not packs or legacy enrollmen
   const sessionDetail = fs.readFileSync('screens/SessionDetail.tsx', 'utf8');
   assert.match(sessionDetail, /Escribir por WhatsApp/);
   assert.match(sessionDetail, /canCancelSession/);
-  assert.match(fs.readFileSync('components/activities/MyReservations.tsx', 'utf8'), /go\("SessionDetail", \{ id \}\)/);
+  assert.match(fs.readFileSync('components/activities/MyReservations.tsx', 'utf8'), /go\("SessionDetail", \{ id, from: "reservations" \}\)/);
   assert.match(fs.readFileSync('screens/SessionHistory.tsx', 'utf8'), /navigate\("SessionDetail", \{ id: session\.id, readOnly: true \}\)/);
   assert.match(sessionDetail, /const readOnly = params\?\.readOnly === true/);
   assert.match(sessionDetail, /!readOnly && whatsapp/);
   assert.match(sessionDetail, /!readOnly && cancellable && awaiting !== "student"/);
   assert.match(sessionDetail, /!readOnly \? <Button secondary label="Reservar de nuevo"/);
   assert.match(sessionDetail, /!readOnly && awaiting === "student"/);
-  assert.match(sessionDetail, /!readOnly && switchable\.length/);
+  assert.match(sessionDetail, /!readOnly && !processingPayment && switchable\.length/);
+  assert.match(sessionDetail, /const title = session\?\.title\?\.trim\(\) \|\| "Sesión"/);
+  assert.match(sessionDetail, /fromReservations = params\?\.from === "reservations"/);
+  assert.match(sessionDetail, /beforeRemove/);
+  assert.match(sessionDetail, /!readOnly && !fromReservations \? <Button secondary label="Ver mis reservas"/);
 });
 

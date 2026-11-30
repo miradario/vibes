@@ -15,7 +15,7 @@ import { studioBookingWhen, studioStudentError, upcomingStudioBookings, STUDIO_B
 import type { ActivitiesKind } from "../../src/featureFlags/activities";
 import * as ds from "../../src/theme/tokens";
 
-/** Geometría de SessionCard (título, facilitador, fecha + pastilla) y de la fila de clase (título, fecha, estado). */
+/** Geometría de SessionCard (miniatura, título, facilitador, fecha + pastilla) y de la fila de clase (título, fecha, estado). */
 const SESSION_LINES = [{ text: "subtitle", width: "70%" }, { text: "bodySmall", width: "50%" }, { text: "bodySmall", width: "65%" }] as const;
 const CLASS_LINES = [{ text: "subtitle", width: "70%" }, { text: "bodySmall", width: "65%" }, { text: "bodySmall", width: "35%" }] as const;
 
@@ -31,7 +31,7 @@ export default function MyReservations({ kinds, navigate }: { kinds: ActivitiesK
   const go: Go = navigate ?? ((route, params) => nav.navigate(route, params));
   return (
     <View style={s.root}>
-      {kinds.includes("sessions") ? <SessionsSection onOpen={(id) => go("SessionDetail", { id })} onHistory={() => go("SessionHistory")} /> : null}
+      {kinds.includes("sessions") ? <SessionsSection onOpen={(id) => go("SessionDetail", { id, from: "reservations" })} onHistory={() => go("SessionHistory")} /> : null}
       {kinds.includes("classes") ? <ClassesSection go={go} /> : null}
     </View>
   );
@@ -44,7 +44,7 @@ function SessionsSection({ onOpen, onHistory }: { onOpen: (id: string) => void; 
   return (
     <View style={s.section}>
       <SectionHeader title="Sesiones" action={{ icon: "time-outline", label: "Ver historial", onPress: onHistory, accessibilityLabel: "Ver historial de sesiones" }} />
-      {query.isLoading ? <SkeletonGroup label="Cargando tus sesiones">{[0, 1].map((index) => <CardRowSkeleton key={index} chevron pill lines={SESSION_LINES} />)}</SkeletonGroup> : null}
+      {query.isLoading ? <SkeletonGroup label="Cargando tus sesiones">{[0, 1].map((index) => <CardRowSkeleton key={index} chevron pill thumb={s.sessionThumb} lines={SESSION_LINES} />)}</SkeletonGroup> : null}
       {query.isError ? <View style={[ui.notice, ui.error]}><Text accessibilityRole="alert" style={ui.body}>{sessionError(query.error)}</Text><Button secondary label="Reintentar" onPress={() => void query.refetch()} /></View> : null}
       {ordered.map((session) => <SessionCard key={session.id} session={session} onPress={() => onOpen(session.id)} />)}
       {query.data && !ordered.length ? <Empty text="No tenés sesiones próximas. Elegí un facilitador en Sesiones." /> : null}
@@ -79,6 +79,7 @@ function ClassesSection({ go }: { go: Go }) {
 const s = StyleSheet.create({
   root: { gap: ds.spacing[6] },
   section: { gap: ds.spacing[3] },
+  sessionThumb: { width: ds.componentSize.cardThumb, height: ds.componentSize.cardThumb, borderRadius: ds.radii.md },
   row: { flexDirection: "row", alignItems: "center", gap: ds.spacing[3] },
   copy: { flex: 1, gap: ds.spacing[1], minWidth: 0 },
   title: { ...ds.textStyles.subtitle, color: ds.colors.text.primary },

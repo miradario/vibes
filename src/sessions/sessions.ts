@@ -178,8 +178,44 @@ export function switchablePaymentMethods(session: StudentSession): SessionPaymen
 
 /** Deep link the Mercado Pago checkout returns to (back_urls, built by the portal with return_to: "app"). */
 export const APP_SCHEME = "com.gurudevelopers.vibes";
+export const SESSION_HTTPS_HOST = "vibes.gurudevelopers.dev";
 export function sessionReturnUrl(bookingId: string): string {
   return `${APP_SCHEME}://session/${encodeURIComponent(bookingId)}`;
+}
+
+/** Booking id in `com.gurudevelopers.vibes://session/<id>` or `https://vibes.gurudevelopers.dev/session/<id>` (query/hash ignored). */
+export function sessionIdFromReturnUrl(url: string): string | null {
+  const trimmed = url.trim();
+  const prefixes = [
+    `${APP_SCHEME}://session/`,
+    `https://${SESSION_HTTPS_HOST}/session/`,
+    `http://${SESSION_HTTPS_HOST}/session/`,
+  ];
+  const prefix = prefixes.find((item) => trimmed.startsWith(item));
+  if (prefix) {
+    const id = decodeURIComponent(trimmed.slice(prefix.length).split(/[?#]/, 1)[0] ?? "").replace(/\/$/, "");
+    if (id) return id;
+  }
+  // The portal page used as Mercado Pago back_url when return_to is not applied.
+  try {
+    const parsed = new URL(trimmed);
+    const appointment = parsed.searchParams.get("appointment");
+    if (appointment && (parsed.pathname.includes("/portal") || parsed.hostname === SESSION_HTTPS_HOST)) return appointment;
+  } catch {
+    /* not a URL */
+  }
+  return null;
+}
+
+/** Mercado Pago may append collection_status/status; rejected/failure/cancelled are not a successful return. */
+export function checkoutReturnLooksSuccessful(url: string): boolean {
+  try {
+    const params = new URL(url).searchParams;
+    const status = params.get("collection_status") ?? params.get("status");
+    return !["rejected", "failure", "cancelled"].includes(status ?? "");
+  } catch {
+    return false;
+  }
 }
 
 /** Seconds left to pay a Mercado Pago hold (0 when expired). */
@@ -369,9 +405,5 @@ export function isCheckoutProcessing(session: StudentSession, pending: boolean, 
   if (!hasPendingMercadoPayment(session)) return false;
   if (pending) return true;
   if (result?.type !== "success" || !result.url) return false;
-  try {
-    const params = new URL(result.url).searchParams;
-    const status = params.get("collection_status") ?? params.get("status");
-    return !["rejected", "failure", "cancelled"].includes(status ?? "");
-  } catch { return false; }
+  return checkoutReturnLooksSuccessful(result.url);
 }

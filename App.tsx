@@ -45,7 +45,9 @@ import React from "react";
 import { AppState, Linking, Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { QueryClient, QueryClientProvider, focusManager } from "@tanstack/react-query";
-import { NavigationContainer, CommonActions } from "@react-navigation/native";
+import { NavigationContainer, CommonActions, getStateFromPath } from "@react-navigation/native";
+import * as WebBrowser from "expo-web-browser";
+import { captureCheckoutReturnUrl } from "./src/sessions/checkoutReturn";
 import { createStackNavigator } from "@react-navigation/stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import Toast from "react-native-toast-message";
@@ -140,6 +142,27 @@ const linking = {
       SessionDetail: "session/:id",
       ChallengeDetailScreen: "challenge/:challengeId",
     },
+  },
+  // A Mercado Pago checkout return uses the same session/:id URL. Don't also push SessionDetail;
+  // useSessionCheckout closes the browser and opens Mis reservas.
+  getStateFromPath(path: string, options: Parameters<typeof getStateFromPath>[1]) {
+    if (captureCheckoutReturnUrl(path)) {
+      try { WebBrowser.dismissAuthSession(); } catch { /* already closed */ }
+      return undefined;
+    }
+    return getStateFromPath(path, options);
+  },
+  subscribe(listener: (url: string) => void) {
+    const onReceiveURL = ({ url }: { url: string }) => {
+      if (captureCheckoutReturnUrl(url)) {
+        // The OS may deliver the return to Linking instead of the auth session; close the Mercado Pago sheet.
+        try { WebBrowser.dismissAuthSession(); } catch { /* already closed */ }
+        return;
+      }
+      listener(url);
+    };
+    const subscription = Linking.addEventListener("url", onReceiveURL);
+    return () => subscription.remove();
   },
 };
 let isNavigationReady = false;

@@ -8,7 +8,7 @@ function load(file,env={}){
  const key=file+JSON.stringify(env); if(cache[key])return cache[key];
  const exports={}; cache[key]=exports;
  const out=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
- vm.runInNewContext(out,{exports,Intl,Date,JSON,URL,encodeURIComponent,Error,process:{env},
+ vm.runInNewContext(out,{exports,Intl,Date,JSON,URL,encodeURIComponent,Error,setTimeout,clearTimeout,process:{env},
   require:name=>load(path.join(path.dirname(file),name)+'.ts',env)});
  return exports;
 }
@@ -244,7 +244,13 @@ test('released holds, out-of-hours requests with price and switching methods',()
  assert.deepEqual(plain(s.switchablePaymentMethods(session({payment_methods:['cash']}))),[]);
  assert.deepEqual(plain(s.switchablePaymentMethods(session({status:'pending',order_id:'o',amount:1,payment_status:'pending',payment_method:'mercadopago',hold_expires_at:'2026-11-17T12:15:00Z',payment_methods:['cash','mercadopago']}))),[]);
  assert.equal(s.sessionReturnUrl('b 1'),'com.gurudevelopers.vibes://session/b%201');
+ assert.equal(s.sessionIdFromReturnUrl('com.gurudevelopers.vibes://session/b%201'),'b 1');
+ assert.equal(s.sessionIdFromReturnUrl('https://vibes.gurudevelopers.dev/session/abc?collection_status=approved'),'abc');
+ assert.equal(s.checkoutReturnLooksSuccessful('com.gurudevelopers.vibes://session/b1?collection_status=rejected'),false);
+ assert.equal(s.checkoutReturnLooksSuccessful('com.gurudevelopers.vibes://session/b1?status=approved'),true);
+ assert.equal(s.sessionIdFromReturnUrl('https://vibes.gurudevelopers.dev/portal?view=student&appointment=abc'),'abc');
 });
+
 
 test('checkout asks the portal to return to the app; set_payment_method RPC',async()=>{
  let body;const fetchOk=async(url,init)=>{body=JSON.parse(init.body);return {ok:true,json:async()=>({init_point:'https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=1'})};};
@@ -285,4 +291,155 @@ test('processing payment is provisional, stops for paid/offline/cancelled and ex
  }
  assert.equal(s.hasPendingMercadoPayment(order),true);
  assert.equal(order.payment_status,'pending');
+});
+
+test('Home upcoming session row matches challenge rows: facilitator title, service Tag, no Próxima sesión label, no chevron',()=>{
+  const src=fs.readFileSync('components/home/UpcomingActivities.tsx','utf8');
+  assert.match(src,/SessionActivityRow/);
+  assert.match(src,/organizer_name/);
+  assert.match(src,/useOrganizerProfilePhoto/);
+  assert.match(src,/<Tag label={session.title}/);
+  assert.match(src,/<Tag label={paymentTag}/);
+  assert.match(src,/CHECKOUT_PROCESSING_LABEL/);
+  assert.doesNotMatch(src,/Próxima sesión/);
+  assert.doesNotMatch(src,/Próxima clase/);
+  assert.equal((src.match(/chevron-forward/g)||[]).length,1); // only the pending-payment/confirm alert
+  assert.match(src,/ClassBookingDetail/);
+  const list=fs.readFileSync('supabase/migrations/20261125154818_session_payments.sql','utf8');
+  const start=list.indexOf("if p_action <> 'list'");
+  const chunk=list.slice(start, list.indexOf('end $$', start));
+  assert.match(chunk,/p\.name organizer_name/);
+  assert.doesNotMatch(chunk,/image_url/);
+});
+
+test('Home challenge and event rows have spacing/1 under the title and no chevrons',()=>{
+  const src=fs.readFileSync('components/HomeOverview.tsx','utf8');
+  assert.match(src,/sectionBlock:\s*\{[\s\S]*?gap: ds\.spacing\[1\]/);
+  assert.doesNotMatch(src,/chevron-forward/);
+  assert.match(src,/accessibilityRole="button"/);
+});
+
+test('checkout processing store: poll only after a recent return, cap at 2 minutes, then expire',()=>{
+  const ret=load('src/sessions/checkoutReturn.ts');
+  ret.resetCheckoutReturnState();
+  assert.equal(ret.CHECKOUT_POLL_INTERVAL_MS,5000);
+  assert.equal(ret.CHECKOUT_POLL_MAX_MS,120000);
+  assert.equal(ret.CHECKOUT_POLL_MAX_TRIES,24);
+  const pending=session({id:'b1',status:'pending',order_id:'o1',amount:100,payment_status:'pending',payment_method:'mercadopago',hold_expires_at:'2026-11-17T12:15:00Z'});
+  const paid=session({id:'b1',status:'confirmed',order_id:'o1',amount:100,payment_status:'approved',payment_method:'mercadopago'});
+  assert.equal(ret.shouldPollCheckoutPayments([pending],1000),false);
+  ret.armCheckoutReturn('b1',1000);
+  assert.equal(ret.CHECKOUT_RETURN_ARM_MS,30*60*1000);
+  assert.equal(ret.isArmedCheckoutReturn('com.gurudevelopers.vibes://session/b1',1000),true);
+  // A real checkout takes longer than 30 s; the return must still be accepted.
+  assert.equal(ret.isArmedCheckoutReturn('com.gurudevelopers.vibes://session/b1',1000+5*60*1000),true);
+  assert.equal(ret.isArmedCheckoutReturn('com.gurudevelopers.vibes://session/b1',1000+31*60*1000),false);
+  assert.equal(ret.captureCheckoutReturnUrl('https://vibes.gurudevelopers.dev/session/b1?status=approved',1500+2*60*1000),true);
+  ret.resetCheckoutReturnState();
+  ret.armCheckoutReturn('b1',1000);
+  assert.equal(ret.captureCheckoutReturnUrl('https://vibes.gurudevelopers.dev/session/b1?status=approved',1500),true);
+  assert.equal(ret.checkoutReturnedSuccessfully(ret.takeCapturedCheckoutReturnUrl(),'b1'),true);
+  const entry=ret.markCheckoutProcessing('o1','b1',2000);
+  assert.equal(entry.state,'processing');
+  assert.equal(entry.expiresAt,2000+120000);
+  assert.equal(ret.isCheckoutProcessingActive('o1',2000),true);
+  assert.equal(ret.shouldPollCheckoutPayments([pending],2000),true);
+  assert.equal(ret.getCheckoutProcessing('o1',2000+120000).state,'expired');
+  assert.equal(ret.isCheckoutProcessingActive('o1',2000+120000),false);
+  assert.equal(ret.shouldPollCheckoutPayments([pending],2000+120000),false);
+  ret.markCheckoutProcessing('o1','b1',4000);
+  ret.syncCheckoutProcessingWithSessions([paid],4000);
+  assert.equal(ret.getCheckoutProcessing('o1',4000),null);
+  assert.equal(ret.shouldPollCheckoutPayments([paid],4000),false);
+  ret.resetCheckoutReturnState();
+  ret.armCheckoutReturn('b1',1000);
+  assert.equal(ret.captureCheckoutReturnUrl('https://vibes.gurudevelopers.dev/portal?view=student&appointment=b1',1000+10*60*1000),true);
+  ret.extendCheckoutReturnIgnore(1000+10*60*1000);
+  assert.equal(ret.isArmedCheckoutReturn('com.gurudevelopers.vibes://session/b1',1000+10*60*1000+20_000),true);
+  assert.equal(ret.isArmedCheckoutReturn('com.gurudevelopers.vibes://session/b1',1000+10*60*1000+40_000),false);
+  ret.resetCheckoutReturnState();
+});
+
+test('checkout success navigates to Mis reservas, swallows the session deep link and caps the poll',()=>{
+  const queries=fs.readFileSync('src/sessions/sessionsQueries.ts','utf8');
+  assert.match(queries,/nav\.navigate\("Tab", \{ screen: "ClassesTab", params: \{ section: "mine" \} \}/);
+  assert.match(queries,/markCheckoutProcessing/);
+  assert.match(queries,/shouldPollCheckoutPayments/);
+  assert.match(queries,/CHECKOUT_POLL_INTERVAL_MS/);
+  assert.match(queries,/outcome: "paid"/);
+  assert.match(queries,/outcome: "cancel"/);
+  assert.match(queries,/dismissAuthSession/);
+  const app=fs.readFileSync('App.tsx','utf8');
+  assert.match(app,/captureCheckoutReturnUrl/);
+  assert.match(app,/getStateFromPath/);
+  assert.match(app,/subscribe\(listener/);
+  assert.match(app,/dismissAuthSession/);
+  const detail=fs.readFileSync('screens/SessionDetail.tsx','utf8');
+  assert.match(detail,/useCheckoutProcessing/);
+  assert.match(detail,/CHECKOUT_RETRY_WARNING/);
+  assert.match(detail,/!readOnly && !processingPayment && switchable\.length/);
+  const card=fs.readFileSync('components/sessions/SessionCard.tsx','utf8');
+  assert.match(card,/CHECKOUT_PROCESSING_LABEL/);
+  assert.match(card,/useOrganizerProfilePhoto/);
+  assert.match(card,/componentSize\.cardThumb/);
+  assert.match(card,/<Avatar uri=\{photo\.data\}/);
+  const reservations=fs.readFileSync('components/activities/MyReservations.tsx','utf8');
+  assert.match(reservations,/go\("SessionDetail", \{ id, from: "reservations" \}\)/);
+  const sheet=fs.readFileSync('components/activities/MyReservationsSheet.tsx','utf8');
+  assert.match(sheet,/RefreshControl/);
+  assert.match(detail,/const title = session\?\.title\?\.trim\(\) \|\| "Sesión"/);
+  assert.match(detail,/fromReservations = params\?\.from === "reservations"/);
+  assert.match(detail,/beforeRemove/);
+  assert.match(detail,/action\.type !== "GO_BACK"/);
+  assert.match(detail,/!readOnly && !fromReservations \? <Button secondary label="Ver mis reservas"/);
+  assert.match(detail,/checkout.isError \? <Text accessibilityRole="alert" style=\{\[ui.body, s.errorText\]\}/);
+  assert.match(detail,/errorText: \{ color: ds.colors.action.destructive \}/);
+  assert.match(detail,/nav\.navigate\("Tab", \{ screen: "ClassesTab", params: \{ section: "mine" \} \}\)/);
+  assert.doesNotMatch(detail,/headerLeading/);
+  assert.doesNotMatch(detail,/SessionHeaderPhoto/);
+  assert.match(detail,/useOrganizerProfilePhoto\(session.organizer_id\)/);
+  assert.match(detail,/<Avatar uri=\{photo.data\} size=\{ds.componentSize.cardThumb\}/);
+  assert.match(detail,/s.summary/);
+  assert.doesNotMatch(detail,/<Text accessibilityRole="header" style=\{ui.title\}>\{session.title\}/);
+  assert.match(detail,/if \(input.action === "cancel"\)/);
+  assert.match(detail,/openMine\(\)/);
+  const page=fs.readFileSync('components/learning/LearningUI.tsx','utf8');
+  assert.doesNotMatch(page,/headerLeading/);
+  assert.match(page,/numberOfLines=\{2\}/);
+  assert.match(page,/headerTitle: \{ flex: 1, minWidth: 0 \}/);
+});
+
+
+test('checkout return after several minutes still releases the browser wait',async()=>{
+  const ret=load('src/sessions/checkoutReturn.ts');
+  ret.resetCheckoutReturnState();
+  try {
+    ret.armCheckoutReturn('b1',1000);
+    const waiting=ret.waitForCheckoutReturnUrl('b1',20);
+    const url='com.gurudevelopers.vibes://session/b1?status=approved';
+    const captured=ret.captureCheckoutReturnUrl(url,1000+12*60_000);
+    assert.equal(await waiting,url,'late return must resolve the wait that triggers browser dismissal');
+    assert.equal(captured,true);
+    ret.extendCheckoutReturnIgnore(1000+12*60_000);
+    assert.equal(ret.isArmedCheckoutReturn(url,1000+12*60_000+29_999),true);
+    assert.equal(ret.isArmedCheckoutReturn(url,1000+12*60_000+30_001),false);
+    ret.clearCheckoutReturn();
+    assert.equal(ret.captureCheckoutReturnUrl(url,1001),false);
+  } finally { ret.resetCheckoutReturnState(); }
+});
+
+
+test('checkout clears the pending return wait on cancel or native success',async()=>{
+  const ret=load('src/sessions/checkoutReturn.ts');
+  const url='com.gurudevelopers.vibes://session/b1';
+  try {
+    for (const finish of [()=>ret.clearCheckoutReturn(),()=>ret.extendCheckoutReturnIgnore(5000)]) {
+      ret.armCheckoutReturn('b1',1000);
+      assert.equal(ret.captureCheckoutReturnUrl('com.gurudevelopers.vibes://session/other',2000),false);
+      const waiting=ret.waitForCheckoutReturnUrl('b1');
+      finish();
+      assert.equal(await waiting,null);
+    }
+    assert.equal(ret.isArmedCheckoutReturn(url,35001),false);
+  } finally { ret.resetCheckoutReturnState(); }
 });

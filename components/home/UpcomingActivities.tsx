@@ -3,14 +3,16 @@ import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { Text } from "../Typography";
 import Icon from "../Icon";
+import Avatar from "../Avatar";
 import SectionHeader from "../ui/SectionHeader";
+import Tag from "../ui/Tag";
 import { cardStyles } from "../ui/surfaceStyles";
-import SessionCard from "../sessions/SessionCard";
 import { useActivitiesFlags } from "../../src/featureFlags/useActivitiesFlags";
-import { useStudentSessions } from "../../src/sessions/sessionsQueries";
+import { useCheckoutProcessing, useOrganizerProfilePhoto, useStudentSessions } from "../../src/sessions/sessionsQueries";
+import { CHECKOUT_PROCESSING_LABEL } from "../../src/sessions/checkoutReturn";
 import { useStudioStudentQuery } from "../../src/learning/studioStudentQueries";
 import { homeActivities, homeActivitiesNotice } from "../../src/sessions/homeActivities";
-import { SESSION_TIMEZONE } from "../../src/sessions/sessions";
+import { SESSION_TIMEZONE, sessionNeedsStudent, sessionWhen, type StudentSession } from "../../src/sessions/sessions";
 import * as ds from "../../src/theme/tokens";
 
 /**
@@ -27,8 +29,6 @@ export default function UpcomingActivities() {
   const notice = homeActivitiesNotice(data.toConfirm, data.toPay);
   if (!data.nextClass && !data.nextSession && !notice) return null;
   const openMine = () => nav.navigate("Tab", { screen: "ClassesTab", params: { section: "mine" } });
-  const classWhen = (iso: string, timezone = SESSION_TIMEZONE) =>
-    new Date(iso).toLocaleString("es-AR", { timeZone: timezone, weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   return (
     <View style={s.section}>
       <SectionHeader title="Próximas actividades" onPress={openMine} accessibilityLabel="Ver mis reservas" />
@@ -40,34 +40,103 @@ export default function UpcomingActivities() {
         </TouchableOpacity>
       ) : null}
       {data.nextClass ? (
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Próxima clase: ${data.nextClass.title}`} activeOpacity={ds.opacity.pressed} onPress={() => nav.navigate("LearningMine")} style={[cardStyles.base, cardStyles.padding, s.row]}>
-          <View style={s.media}><Icon name="calendar-outline" size={ds.iconSize.md} color={ds.colors.icon.default} /></View>
-          <View style={s.copy}>
-            <Text style={s.eyebrow}>Próxima clase</Text>
-            <Text style={s.title} numberOfLines={2}>{data.nextClass.title}</Text>
-            <Text style={s.meta}>{classWhen(data.nextClass.starts_at, data.nextClass.timezone)}</Text>
-          </View>
-          <Icon name="chevron-forward" size={ds.iconSize.md} color={ds.colors.icon.muted} />
-        </TouchableOpacity>
+        <ClassActivityRow
+          title={data.nextClass.title}
+          startsAt={data.nextClass.starts_at}
+          endsAt={data.nextClass.ends_at}
+          timezone={data.nextClass.timezone}
+          onPress={() => nav.navigate("ClassBookingDetail", { id: data.nextClass!.id })}
+        />
       ) : null}
       {data.nextSession ? (
-        <View style={s.group}>
-          <Text style={s.eyebrow}>Próxima sesión</Text>
-          <SessionCard session={data.nextSession} onPress={() => nav.navigate("SessionDetail", { id: data.nextSession!.id })} />
-        </View>
+        <SessionActivityRow session={data.nextSession} onPress={() => nav.navigate("SessionDetail", { id: data.nextSession!.id })} />
       ) : null}
     </View>
   );
 }
 
+function SessionActivityRow({ session, onPress }: { session: StudentSession; onPress: () => void }) {
+  const photo = useOrganizerProfilePhoto(session.organizer_id);
+  const checkoutProgress = useCheckoutProcessing(session.order_id);
+  const needsPay = sessionNeedsStudent(session) === "pay";
+  const when = sessionWhen(session);
+  const name = session.organizer_name;
+  const paymentTag = checkoutProgress.isProcessing ? CHECKOUT_PROCESSING_LABEL : needsPay ? "Pago pendiente" : null;
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={`Ver sesión con ${name}, ${when}${paymentTag ? `, ${paymentTag}` : ""}`}
+      activeOpacity={ds.opacity.pressed}
+      onPress={onPress}
+      style={s.compactCard}
+    >
+      <Avatar uri={photo.data} size={ds.componentSize.cardThumb} shape="rounded" borderRadius={ds.radii.md} style={s.photo} />
+      <View style={s.copy}>
+        <Text style={s.title} numberOfLines={2}>{name}</Text>
+        <Text style={s.meta}>{when}</Text>
+        <View style={s.tags}>
+          {session.title ? <Tag label={session.title} /> : null}
+          {paymentTag ? <Tag label={paymentTag} /> : null}
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+function ClassActivityRow({
+  title,
+  startsAt,
+  endsAt,
+  timezone,
+  onPress,
+}: {
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  timezone?: string;
+  onPress: () => void;
+}) {
+  const tz = timezone ?? SESSION_TIMEZONE;
+  const day = new Date(startsAt).toLocaleDateString("es-AR", { timeZone: tz, weekday: "long", day: "numeric", month: "long" });
+  const start = new Date(startsAt).toLocaleTimeString("es-AR", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const end = new Date(endsAt).toLocaleTimeString("es-AR", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const when = `${day} · ${start}–${end}`;
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={`Ver clase ${title}, ${when}`}
+      activeOpacity={ds.opacity.pressed}
+      onPress={onPress}
+      style={s.compactCard}
+    >
+      <View style={s.photoFallback}>
+        <Icon name="calendar-outline" size={ds.iconSize.md} color={ds.colors.icon.default} />
+      </View>
+      <View style={s.copy}>
+        <Text style={s.title} numberOfLines={2}>{title}</Text>
+        <Text style={s.meta}>{when}</Text>
+      </View>
+    </TouchableOpacity>
+  );
+}
+
 const s = StyleSheet.create({
   section: { gap: ds.spacing[3], marginBottom: ds.spacing[6] },
-  group: { gap: ds.spacing[2] },
   row: { flexDirection: "row", alignItems: "center", gap: ds.spacing[3] },
-  media: { width: ds.componentSize.cardThumb, height: ds.componentSize.cardThumb, borderRadius: ds.radii.md, backgroundColor: ds.colors.bg.subtle, alignItems: "center", justifyContent: "center" },
-  copy: { flex: 1, gap: ds.spacing[1], minWidth: 0 },
-  eyebrow: { ...ds.textStyles.label, color: ds.colors.text.secondary },
+  compactCard: { ...cardStyles.base, width: "100%", flexDirection: "row", alignItems: "center", gap: ds.spacing[3], ...cardStyles.paddingCompact },
+  photo: { width: ds.componentSize.cardThumb, height: ds.componentSize.cardThumb, borderRadius: ds.radii.md, overflow: "hidden" },
+  photoFallback: {
+    width: ds.componentSize.cardThumb,
+    height: ds.componentSize.cardThumb,
+    borderRadius: ds.radii.md,
+    backgroundColor: ds.colors.bg.subtle,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  copy: { flex: 1, minWidth: 0, gap: ds.spacing[1] },
   title: { ...ds.textStyles.subtitle, color: ds.colors.text.primary },
   meta: { ...ds.textStyles.bodySmall, color: ds.colors.text.secondary },
+  tags: { flexDirection: "row", flexWrap: "wrap", gap: ds.spacing[1], marginTop: ds.spacing[1] },
   notice: { ...ds.textStyles.body, color: ds.colors.text.primary, flex: 1 },
 });
