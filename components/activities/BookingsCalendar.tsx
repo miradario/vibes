@@ -81,13 +81,14 @@ export default function BookingsCalendar({ mode, onModeChange, anchor, onAnchorC
         {weeks.map(days => (
           <View key={days[0]} style={styles.week}>
             {days.map(key => {
+              // Fuera del mes va gris, salvo hoy: siempre contraste completo y anillo (Figma P4.9).
               const outside = mode === "month" && monthOf(key) !== month;
               const isSelected = mode === "month" && key === selected;
               const kinds = dots(key);
               const label = `${Number(key.slice(8, 10))}${kinds.length ? `, ${kinds.map(kind => DOT_LABELS[kind]).join(", ")}` : ""}${key === today ? ", hoy" : ""}`;
               const content = (
                 <>
-                  <Text style={[styles.day, outside && styles.outside]}>{Number(key.slice(8, 10))}</Text>
+                  <Text style={[styles.day, outside && key !== today && styles.outside]}>{Number(key.slice(8, 10))}</Text>
                   <View style={styles.dots}>
                     {kinds.map(kind => <View key={kind} style={[styles.dot, { backgroundColor: DOT_COLORS[kind] }]} />)}
                   </View>
@@ -120,8 +121,8 @@ export default function BookingsCalendar({ mode, onModeChange, anchor, onAnchorC
 const HIT = { top: 6, bottom: 6, left: 6, right: 6 };
 const styles = StyleSheet.create({
   root: { gap: ds.spacing[4] },
-  /* Fila del mes/semana (Figma P4.9 · calNav): alto 40. */
-  nav: { flexDirection: "row", alignItems: "center", gap: ds.spacing[2], height: 40 },
+  /* Fila del mes/semana (Figma P4.9 · calNav): alto 40, gap 6 (así "Diciembre 2026" entra a 390). */
+  nav: { flexDirection: "row", alignItems: "center", gap: ds.spacing["1.5"], height: 40 },
   navTitleBox: { flex: 1, minWidth: 0, overflow: "hidden" },
   navTitle: { ...ds.textStyles.heading, color: ds.colors.text.primary },
   /* Copia invisible sin ancho fijo, solo para medir el título completo. */

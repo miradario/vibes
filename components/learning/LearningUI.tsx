@@ -11,7 +11,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getBottomTabContentPadding } from "../../src/lib/tabBarLayout";
 import { useNavigation } from "@react-navigation/native";
-import { BookOpen, ChevronRight, MapPin } from "lucide-react-native";
+import { ChevronRight, MapPin } from "lucide-react-native";
+import Icon from "../Icon";
 import { Text, TextInput } from "../Typography";
 import ScreenContainer from "../ScreenContainer";
 import { buttonStyle, buttonLabel, buttonDisabled } from "../ui/buttonStyles";
@@ -85,10 +86,11 @@ export const ui = StyleSheet.create({
   link: { color: ds.colors.base.blue, ...ds.textStyles.body },
   photo: { width: 92, height: 100, borderRadius: ds.radii.lg },
   cover: { height: 190, width: "100%", borderRadius: ds.radii.lg },
+  /* Sin foto: fallback neutro como la miniatura de Mis reservas (P4.1): bg/subtle + ícono icon/muted. */
   fallback: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: ds.colors.bg.selected,
+    backgroundColor: ds.colors.bg.subtle,
   },
   notice: {
     padding: ds.spacing[4],
@@ -114,19 +116,23 @@ export function Button({
   disabled = false,
   secondary = false,
   link = false,
+  action = false,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
   secondary?: boolean;
-  /** Acción terciaria de baja jerarquía: texto subrayado sin fondo ni borde (`buttonVariant.link`). */
+  /** Link dentro de texto corrido: subrayado, sin fondo ni borde (`buttonVariant.link`). */
   link?: boolean;
+  /** Acción de texto suelta: negrita sin subrayado (`buttonVariant.action`, Layla 1/12). */
+  action?: boolean;
 }) {
-  const variant = link ? "link" : secondary ? "secondary" : "accent";
+  const variant = action ? "action" : link ? "link" : secondary ? "secondary" : "accent";
+  const size = action || link ? "sm" : "lg";
   return (
     <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled }} onPress={onPress} disabled={disabled} activeOpacity={ds.opacity.pressed}
-      style={[buttonStyle(variant, link ? "sm" : "lg"), disabled && buttonDisabled]}>
-      <Text style={buttonLabel(link ? "sm" : "lg", variant)}>{label}</Text>
+      style={[buttonStyle(variant, size), disabled && buttonDisabled]}>
+      <Text style={buttonLabel(size, variant)}>{label}</Text>
     </TouchableOpacity>
   );
 }
@@ -312,7 +318,7 @@ export function Photo({
     />
   ) : (
     <View style={[cover ? ui.cover : ui.photo, ui.fallback]}>
-      <BookOpen color={ds.colors.base.mustard} size={36} />
+      <Icon name="image-outline" size={ds.iconSize.lg} color={ds.colors.icon.muted} />
     </View>
   );
 }

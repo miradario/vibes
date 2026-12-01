@@ -6,6 +6,7 @@ import Icon from "../Icon";
 import Avatar from "../Avatar";
 import AnimatedSheetModal from "../AnimatedSheetModal";
 import Tag, { type TagTone } from "../ui/Tag";
+import IconButton from "../ui/IconButton";
 import { buttonDisabled, buttonLabel, buttonStyle, type ButtonVariant } from "../ui/buttonStyles";
 import { bannerStyles, cardStyles } from "../ui/surfaceStyles";
 import {
@@ -104,9 +105,7 @@ function Body({ session, photoUrl, respondSupported, onClose }: { session: Stude
     <ScrollView contentContainerStyle={styles.body} bounces={false}>
       <View style={styles.titleRow}>
         <Text accessibilityRole="header" style={styles.title} numberOfLines={2}>{title}</Text>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cerrar" activeOpacity={ds.opacity.pressed} onPress={onClose} style={styles.close}>
-          <Icon name="close" size={ds.iconSize.lg} color={ds.colors.icon.default} />
-        </TouchableOpacity>
+        <IconButton icon="close" accessibilityLabel="Cerrar" onPress={onClose} />
       </View>
 
       <View style={[cardStyles.base, cardStyles.padding, styles.outlined, styles.summary]}>
@@ -185,7 +184,7 @@ function Body({ session, photoUrl, respondSupported, onClose }: { session: Stude
 }
 
 /* Foto del facilitador 64 (Figma P4.15 · resumen/foto), medida del componente. */
-const PHOTO = 64;
+const PHOTO = ds.componentSize.facilitatorPhoto;
 const styles = StyleSheet.create({
   /* Figma P4.15 · Sheet: bg/surface, radio xl arriba, padding X spacing/6, arriba spacing/3, abajo spacing/8. */
   sheet: { backgroundColor: ds.colors.bg.surface, borderTopLeftRadius: ds.radii.xl, borderTopRightRadius: ds.radii.xl, paddingHorizontal: ds.spacing[6], paddingTop: ds.spacing[3], maxHeight: "85%" },
@@ -195,7 +194,6 @@ const styles = StyleSheet.create({
   body: { gap: ds.spacing[4] },
   titleRow: { flexDirection: "row", alignItems: "center", gap: ds.spacing[2] },
   title: { flex: 1, ...ds.textStyles.title, color: ds.colors.text.primary },
-  close: { width: ds.touchTarget, height: ds.touchTarget, borderRadius: ds.radii.md, backgroundColor: ds.colors.bg.subtle, alignItems: "center", justifyContent: "center" },
   summary: { flexDirection: "row", alignItems: "center", gap: ds.spacing[3] },
   photo: { width: PHOTO, height: PHOTO, borderRadius: ds.radii.md, overflow: "hidden" },
   /* Resumen y Pago con borde border/default (Figma), no border/subtle. */

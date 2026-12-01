@@ -381,7 +381,7 @@ test('checkout success navigates to Mis reservas, swallows the session deep link
   const card=fs.readFileSync('components/sessions/SessionCard.tsx','utf8');
   assert.match(card,/CHECKOUT_PROCESSING_LABEL/);
   assert.match(card,/useOrganizerProfilePhoto/);
-  assert.match(card,/componentSize\.cardThumb/);
+  assert.match(card,/componentSize\.facilitatorPhoto/);
   assert.match(card,/<Avatar uri=\{photo\.data\}/);
   // P4: Mis reservas vive en ClassesHub (título como selector); las sesiones abren SessionSheet (P4.15).
   const hub=fs.readFileSync('screens/ClassesHub.tsx','utf8');
@@ -398,7 +398,7 @@ test('checkout success navigates to Mis reservas, swallows the session deep link
   assert.doesNotMatch(detail,/headerLeading/);
   assert.doesNotMatch(detail,/SessionHeaderPhoto/);
   assert.match(detail,/useOrganizerProfilePhoto\(session.organizer_id\)/);
-  assert.match(detail,/<Avatar uri=\{photo.data\} size=\{ds.componentSize.cardThumb\}/);
+  assert.match(detail,/<Avatar uri=\{photo.data\} size=\{ds.componentSize.facilitatorPhoto\}/);
   assert.match(detail,/s.summary/);
   assert.doesNotMatch(detail,/<Text accessibilityRole="header" style=\{ui.title\}>\{session.title\}/);
   assert.match(detail,/if \(input.action === "cancel"\)/);

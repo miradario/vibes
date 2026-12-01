@@ -26,7 +26,7 @@ export default function SessionCard({ session, onPress }: { session: StudentSess
       onPress={onPress}
       style={[needs ? cardStyles.accent : cardStyles.base, cardStyles.padding, s.card]}
     >
-      <Avatar uri={photo.data} size={ds.componentSize.cardThumb} shape="rounded" borderRadius={ds.radii.md} style={s.photo} />
+      <Avatar uri={photo.data} size={ds.componentSize.facilitatorPhoto} shape="rounded" borderRadius={ds.radii.md} style={s.photo} />
       <View style={s.copy}>
         <Text style={s.title} numberOfLines={2}>{session.title}</Text>
         <Text style={s.meta} numberOfLines={1}>{session.organizer_name}</Text>
@@ -42,7 +42,7 @@ export default function SessionCard({ session, onPress }: { session: StudentSess
 
 const s = StyleSheet.create({
   card: { flexDirection: "row", alignItems: "center", gap: ds.spacing[3] },
-  photo: { width: ds.componentSize.cardThumb, height: ds.componentSize.cardThumb, borderRadius: ds.radii.md, overflow: "hidden" },
+  photo: { width: ds.componentSize.facilitatorPhoto, height: ds.componentSize.facilitatorPhoto, borderRadius: ds.radii.md, overflow: "hidden" },
   copy: { flex: 1, gap: ds.spacing[1], minWidth: 0 },
   title: { ...ds.textStyles.subtitle, color: ds.colors.text.primary },
   meta: { ...ds.textStyles.bodySmall, color: ds.colors.text.secondary },

@@ -1,8 +1,8 @@
 import React, { useState, type ReactNode } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
-import { ChevronRight, MapPin } from "lucide-react-native";
-import { Text, TextInput } from "../Typography";
+import { Text } from "../Typography";
+import Input from "../ui/Input";
 import Icon from "../Icon";
 import Avatar from "../Avatar";
 import { Button, Chips, Empty, ui } from "../learning/LearningUI";
@@ -23,12 +23,7 @@ export default function ProfessionalsExplore({ switcher }: { switcher?: ReactNod
   const [specialty, setSpecialty] = useState("");
   const [search, setSearch] = useState("");
   const searchRow = (
-    <View style={exploreStyles.field}>
-      <Icon name="search" size={ds.iconSize.md} color={ds.colors.text.secondary} />
-      <TextInput accessibilityLabel="Buscar sesiones con facilitadores" placeholder="Buscá por nombre o práctica" placeholderTextColor={ds.colors.text.secondary}
-        value={search} onChangeText={setSearch} style={exploreStyles.input} returnKeyType="search" />
-      {search ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Limpiar búsqueda" onPress={() => setSearch("")} style={exploreStyles.clear}><Icon name="close" size={ds.iconSize.md} color={ds.colors.text.secondary} /></TouchableOpacity> : null}
-    </View>
+    <Input variant="search" accessibilityLabel="Buscar sesiones con facilitadores" placeholder="Buscá por nombre o práctica" value={search} onChangeText={setSearch} onClear={() => setSearch("")} />
   );
   if (query.isLoading) return <View style={s.list}>{searchRow}{switcher}<ProfessionalsSkeleton /></View>;
   if (query.isError) return <View style={s.list}>{searchRow}{switcher}<View style={[ui.notice, ui.error]}><Text accessibilityRole="alert" style={ui.body}>{sessionError(query.error)}</Text><Button secondary label="Reintentar" onPress={() => void query.refetch()} /></View></View>;
@@ -49,8 +44,8 @@ export default function ProfessionalsExplore({ switcher }: { switcher?: ReactNod
           <View style={s.copy}>
             <Text style={s.name}>{profile.name}</Text>
             {profile.specialties.length ? <Text style={s.meta}>{profile.specialties.join(" · ")}</Text> : null}
-            {profile.location ? <View style={s.place}><MapPin size={ds.iconSize.sm} color={ds.colors.text.secondary} /><Text style={[s.meta, s.placeText]}>{profile.location}</Text></View> : null}
-            <View style={s.link}><Text style={s.linkText}>Ver disponibilidad</Text><ChevronRight size={ds.iconSize.md} color={ds.colors.icon.default} /></View>
+            {profile.location ? <View style={s.place}><Icon name="location-outline" size={ds.iconSize.sm} color={ds.colors.text.secondary} /><Text style={[s.meta, s.placeText]}>{profile.location}</Text></View> : null}
+            <View style={s.link}><Text style={s.linkText}>Ver disponibilidad</Text><Icon name="chevron-forward" size={ds.iconSize.md} color={ds.colors.icon.default} /></View>
           </View>
         </TouchableOpacity>
       ))}
@@ -75,7 +70,7 @@ function ProfessionalsSkeleton() {
 }
 
 /* Foto 64, radio md (Figma P4.13 · Facilitador/foto), medida del componente. */
-const PHOTO = 64;
+const PHOTO = ds.componentSize.facilitatorPhoto;
 const s = StyleSheet.create({
   list: { gap: ds.spacing[3] },
   /* Card de facilitador (P4.13): borde border/default, padding spacing/4, gap spacing/3, arriba. */

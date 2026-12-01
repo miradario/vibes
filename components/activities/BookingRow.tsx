@@ -28,7 +28,7 @@ export function BookingRow({ booking, onPress, withDay = false }: { booking: MyB
         <Text style={[styles.title, cancelled && styles.cancelledTitle]} numberOfLines={2}>{booking.title}</Text>
         {detail ? (
           <View style={styles.detailRow}>
-            {booking.kind === "session" && booking.facilitatorPhotoUrl ? <Avatar uri={booking.facilitatorPhotoUrl} size={ds.iconSize.md} /> : null}
+            {booking.kind === "session" && booking.facilitatorName ? <Avatar uri={booking.facilitatorPhotoUrl ?? null} size={ds.iconSize.md} /> : null}
             <Text style={styles.detail} numberOfLines={2}>{detail}</Text>
           </View>
         ) : null}

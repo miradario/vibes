@@ -123,7 +123,7 @@ function SessionBody({ session, respondSupported, checkoutOrder, readOnly, fromR
   return (
     <>
       <View style={[cardStyles.base, cardStyles.padding, s.summary]}>
-        <Avatar uri={photo.data} size={ds.componentSize.cardThumb} shape="rounded" borderRadius={ds.radii.md} style={s.photo} />
+        <Avatar uri={photo.data} size={ds.componentSize.facilitatorPhoto} shape="rounded" borderRadius={ds.radii.md} style={s.photo} />
         <View style={s.copy}>
           <Text style={ui.body}>{session.organizer_name}</Text>
           <Text style={ui.muted}>{sessionWhen(session)}</Text>
@@ -223,7 +223,7 @@ function SessionBody({ session, respondSupported, checkoutOrder, readOnly, fromR
 const s = StyleSheet.create({
   block: { gap: ds.spacing[2] },
   summary: { flexDirection: "row", alignItems: "center", gap: ds.spacing[3] },
-  photo: { width: ds.componentSize.cardThumb, height: ds.componentSize.cardThumb, borderRadius: ds.radii.md, overflow: "hidden" },
+  photo: { width: ds.componentSize.facilitatorPhoto, height: ds.componentSize.facilitatorPhoto, borderRadius: ds.radii.md, overflow: "hidden" },
   copy: { flex: 1, minWidth: 0, gap: ds.spacing[1] },
   errorText: { color: ds.colors.action.destructive },
   label: { ...ds.textStyles.label, color: ds.colors.text.secondary },

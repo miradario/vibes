@@ -151,7 +151,7 @@ function Booking({ organizerId, organizerName }: { organizerId: string; organize
 
     <View style={s.block}>
       <Text style={ui.body}>¿Ninguno de estos horarios te sirve?</Text>
-      <Button link label="Consultar por horarios fuera de turno" disabled={mutation.isPending} onPress={() => { setNotice(""); setRequestOpen(true); }} />
+      <Button action label="Consultar por horarios fuera de turno" disabled={mutation.isPending} onPress={() => { setNotice(""); setRequestOpen(true); }} />
       {whatsapp ? <Button secondary label="Escribir por WhatsApp" onPress={() => void Linking.openURL(whatsapp).catch(() => {})} /> : null}
     </View>
     {notice ? <Text accessibilityLiveRegion="polite" style={ui.body}>{notice}</Text> : null}

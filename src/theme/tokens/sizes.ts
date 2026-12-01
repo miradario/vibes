@@ -19,6 +19,8 @@ export const componentSize = {
   tabBadgeOffset: { top: -7, right: -13 },
   /** Miniaturas de cards (30/10): desafío cuadrada, evento apaisada. Radio `radii.md`. */
   cardThumb: 76,
+  /** Foto del facilitador en cards y sheet de sesiones (Actividades P4.13 / P4.14 / P4.15, 1/12): 64, radio `radii.md`. */
+  facilitatorPhoto: 64,
   /** PersonCard (30/10): ancho y alto de foto; blur de foto bloqueada. */
   personCard: 96,
   personCardBlur: 24,

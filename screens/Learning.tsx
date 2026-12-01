@@ -62,6 +62,7 @@ import { chipHitSlop, chipStyles } from "../components/ui/chipStyles";
 import * as ds from "../src/theme/tokens";
 import { teacherManagementInApp } from "../src/featureFlags/activities";
 import SectionHeader from "../components/ui/SectionHeader";
+import Input from "../components/ui/Input";
 import { exploreStyles } from "../components/activities/exploreStyles";
 import type { ExternalClass } from "../src/learning/externalCatalog";
 const useNav = () => useNavigation<any>();
@@ -241,11 +242,7 @@ export function LearningExplore({ embedded = false, range, hideMineLink = false,
               {!embedded && teacherManagementInApp && <View style={explore.toolbar}><LearningCreateAction /></View>}
               {p4 ? <>
                 <View style={exploreStyles.searchRow}>
-                  <View style={exploreStyles.field}>
-                    <Icon name="search" size={ds.iconSize.md} color={ds.colors.text.secondary} />
-                    <TextInput accessibilityLabel="Buscar clases" placeholder="¿Qué te gustaría practicar?" placeholderTextColor={ds.colors.text.secondary} value={query} onChangeText={setQuery} style={exploreStyles.input} returnKeyType="search" />
-                    {!!query && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Limpiar búsqueda" onPress={() => setQuery("")} style={exploreStyles.clear}><Icon name="close" size={ds.iconSize.md} color={ds.colors.text.secondary} /></TouchableOpacity>}
-                  </View>
+                  <Input variant="search" style={exploreStyles.field} accessibilityLabel="Buscar clases" placeholder="¿Qué te gustaría practicar?" value={query} onChangeText={setQuery} onClear={() => setQuery("")} />
                   <TouchableOpacity accessibilityRole="button" accessibilityLabel="Filtrar clases" activeOpacity={ds.opacity.pressed} onPress={() => setFilters(true)} style={exploreStyles.filter}><Icon name="options-outline" size={ds.iconSize.lg} color={ds.colors.icon.default} /></TouchableOpacity>
                 </View>
                 <View style={exploreStyles.filters}>
