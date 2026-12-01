@@ -73,6 +73,7 @@ test('dates in Buenos Aires: groups, next-up labels and calendar grid', () => {
   assert.equal(b.weekTitle('2026-12-24'), '21 – 27 dic');
   assert.equal(b.weekRangeText('2026-12-24'), 'entre el 21 y el 27 de diciembre');
   assert.equal(b.monthTitle('2026-12'), 'Diciembre 2026');
+  assert.equal(b.monthShortTitle('2026-09'), 'Sep 2026');
   assert.deepEqual(b.dayDots([row('c', '2026-12-05T08:00:00-03:00', { status: 'cancelled' }), row('b', '2026-12-05T09:00:00-03:00', { kind: 'session', action: 'confirm' }), row('a', '2026-12-05T10:00:00-03:00')]), ['class', 'session', 'action', 'cancelled']);
   assert.equal(b.shortDayLabel('2026-11-21'), 'Sáb 21 nov');
 });

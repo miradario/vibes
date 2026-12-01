@@ -182,6 +182,8 @@ const monthName = (key: string) => MONTHS[Number(key.slice(5, 7)) - 1];
 
 /** "Diciembre 2026". */
 export const monthTitle = (month: string) => `${capitalize(MONTHS[Number(month.slice(5, 7)) - 1])} ${month.slice(0, 4)}`;
+/** "Sep 2026": título del mes en pantallas angostas (Layla 1/12). */
+export const monthShortTitle = (month: string) => `${capitalize(MONTHS[Number(month.slice(5, 7)) - 1].slice(0, 3))} ${month.slice(0, 4)}`;
 /** "30 nov – 6 dic" / "21 – 27 dic". */
 export function weekTitle(key: string) {
   const days = weekDays(key);

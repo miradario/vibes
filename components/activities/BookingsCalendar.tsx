@@ -1,9 +1,9 @@
-import React from "react";
+import React, { useState } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "../Typography";
 import Icon from "../Icon";
 import SegmentedControl from "../ui/SegmentedControl";
-import { WEEKDAY_INITIALS, monthGrid, monthOf, monthTitle, weekDays, weekTitle, type CalendarMode, type DotKind } from "../../src/activities/myBookings";
+import { WEEKDAY_INITIALS, monthGrid, monthOf, monthShortTitle, monthTitle, weekDays, weekTitle, type CalendarMode, type DotKind } from "../../src/activities/myBookings";
 import * as ds from "../../src/theme/tokens";
 
 /** Colores de la leyenda (Figma P4 · Leyenda): clase mustard, sesión azul, requiere acción coral, cancelada gris. */
@@ -31,6 +31,14 @@ type Props = {
 /** Calendario de Mis reservas (P4.9–P4.12): Mes (grilla L–D) o Semana (tira de 7 días), con puntos y leyenda. */
 export default function BookingsCalendar({ mode, onModeChange, anchor, onAnchorChange, selected, onSelect, today, dots }: Props) {
   const month = monthOf(anchor);
+  // Título en una sola línea, sin cortar y sin mover las flechas (Layla 1/12): se mide el ancho
+  // natural del título completo; si no entra, "Sep 2026"; como último recurso se achica (mín. 80%).
+  // El ancho medido queda atado al texto actual para no usar la medida de un mes más corto.
+  const [space, setSpace] = useState(0);
+  const [measured, setMeasured] = useState({ text: "", width: 0 });
+  const full = mode === "month" ? monthTitle(month) : weekTitle(anchor);
+  const fullWidth = measured.text === full ? measured.width : 0;
+  const title = mode === "month" && (fullWidth === 0 || (space > 0 && fullWidth > space)) ? monthShortTitle(month) : full;
   const weeks = mode === "month" ? monthGrid(month) : [weekDays(anchor)];
   const step = (delta: number) => {
     if (mode === "week") {
@@ -45,9 +53,14 @@ export default function BookingsCalendar({ mode, onModeChange, anchor, onAnchorC
   return (
     <View style={styles.root}>
       <View style={styles.nav}>
-        <Text accessibilityRole="header" style={styles.navTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-          {mode === "month" ? monthTitle(month) : weekTitle(anchor)}
-        </Text>
+        <View style={styles.navTitleBox} onLayout={event => setSpace(event.nativeEvent.layout.width)}>
+          <View style={styles.measure} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Text key={full} style={styles.navTitle} numberOfLines={1} onLayout={event => setMeasured({ text: full, width: event.nativeEvent.layout.width })}>{full}</Text>
+          </View>
+          <Text accessibilityRole="header" accessibilityLabel={mode === "month" ? monthTitle(month) : undefined} style={styles.navTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            {title}
+          </Text>
+        </View>
         <SegmentedControl
           variant="compact"
           options={[{ key: "month", label: "Mes" }, { key: "week", label: "Semana" }] as const}
@@ -109,7 +122,10 @@ const styles = StyleSheet.create({
   root: { gap: ds.spacing[4] },
   /* Fila del mes/semana (Figma P4.9 · calNav): alto 40. */
   nav: { flexDirection: "row", alignItems: "center", gap: ds.spacing[2], height: 40 },
-  navTitle: { flex: 1, ...ds.textStyles.heading, color: ds.colors.text.primary },
+  navTitleBox: { flex: 1, minWidth: 0, overflow: "hidden" },
+  navTitle: { ...ds.textStyles.heading, color: ds.colors.text.primary },
+  /* Copia invisible sin ancho fijo, solo para medir el título completo. */
+  measure: { position: "absolute", top: 0, left: 0, width: 1000, flexDirection: "row", alignItems: "flex-start", opacity: ds.opacity.none },
   /* Flechas 32 × 32 (Figma P4.9 · Anterior/Siguiente). */
   arrow: { width: 32, height: 32, borderRadius: ds.radii.md, backgroundColor: ds.colors.bg.subtle, alignItems: "center", justifyContent: "center" },
   grid: { gap: ds.spacing[1] },
@@ -122,7 +138,7 @@ const styles = StyleSheet.create({
   day: { ...ds.textStyles.label, color: ds.colors.text.primary },
   outside: { opacity: ds.opacity.disabled },
   /* Puntos de 6 (Figma P4 · leyenda/dots). */
-  dots: { flexDirection: "row", gap: /* ds-lint-allow Figma P4 · dots: 2 entre puntos de 6, fuera de la escala de 4 */ 2, height: 6 },
+  dots: { flexDirection: "row", gap: ds.spacing["0.5"], height: 6 },
   dot: { width: 6, height: 6, borderRadius: ds.radii.pill },
   legend: { flexDirection: "row", flexWrap: "wrap", columnGap: ds.spacing[3], rowGap: ds.spacing[1] },
   legendItem: { flexDirection: "row", alignItems: "center", gap: ds.spacing[1] },

@@ -31,10 +31,10 @@ export const componentSize = {
   segmentedOption: 36,
   /**
    * SegmentedControl `variant="compact"` (Actividades P4, 1/12): selector chico dentro de una fila
-   * (Mes | Semana) y toggle de íconos (lista | calendario). Pista con `inset` y `gap` de 2;
-   * opción de texto alta 28; opción de ícono 36 × 38 con `inset` 3.
+   * (Mes | Semana) y toggle de íconos (lista | calendario). Opción de texto alta 28; opción de
+   * ícono 36 × 38. Insets con `spacing["0.5"]` / `spacing["0.75"]`.
    */
-  segmentedCompact: { option: 28, inset: 2, iconInset: 3, iconOption: { width: 36, height: 38 } },
+  segmentedCompact: { option: 28, iconOption: { width: 36, height: 38 } },
   badge: 18,
   fab: 56,
   iconCircle: { sm: 32, md: 48, lg: 64 },

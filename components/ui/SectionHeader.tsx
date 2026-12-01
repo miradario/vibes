@@ -10,7 +10,7 @@ type SectionHeaderAction = {
   onPress: () => void;
   accessibilityLabel?: string;
   disabled?: boolean;
-  /** Si existe, la acción es un botón de ícono (sin texto visible). Si no, variante `link`. */
+  /** Si existe, la acción es un botón de ícono (sin texto visible). Si no, variante `action` (texto bold sin subrayado). */
   icon?: React.ComponentProps<typeof Icon>["name"];
 };
 
@@ -28,7 +28,7 @@ type SectionHeaderProps = {
 /**
  * SectionHeader (30/10, t914s3491): título `textStyles.heading` + link de sección opcional.
  * Link: chevron 20 (`iconSize.md`) en `icon/accent` (mustard), touch target 44 (hitSlop), role link.
- * Acción derecha (25/11): texto `link` o botón de ícono (`iconSize.lg`, `icon/default`, área 44), role button.
+ * Acción derecha (25/11; sin subrayado desde 1/12): texto `action` o botón de ícono (`iconSize.lg`, `icon/default`, área 44), role button.
  * Los chevrons dentro de cards siguen en `icon/muted`.
  */
 export default function SectionHeader({ title, onPress, accessibilityLabel, disabled, style, action }: SectionHeaderProps) {
@@ -59,11 +59,11 @@ export default function SectionHeader({ title, onPress, accessibilityLabel, disa
           disabled={action.disabled}
           onPress={action.onPress}
           activeOpacity={ds.opacity.pressed}
-          style={[action.icon ? styles.iconAction : buttonStyle("link", "sm"), action.disabled && buttonDisabled]}
+          style={[action.icon ? styles.iconAction : buttonStyle("action", "sm"), action.disabled && buttonDisabled]}
         >
           {action.icon
             ? <Icon name={action.icon} size={ds.iconSize.lg} color={ds.colors.icon.default} />
-            : <Text style={buttonLabel("sm", "link")}>{action.label}</Text>}
+            : <Text style={buttonLabel("sm", "action")}>{action.label}</Text>}
         </TouchableOpacity>
       ) : null}
     </View>
