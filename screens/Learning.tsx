@@ -21,6 +21,7 @@ import { Alert, View, TouchableOpacity, ScrollView, StyleSheet } from "react-nat
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { Text, TextInput } from "../components/Typography";
 import Icon from "../components/Icon";
+import { CardRowSkeleton, SkeletonGroup } from "../components/ui/Skeleton";
 import AnimatedSheetModal from "../components/AnimatedSheetModal";
 import { useLearningData, useLearningRoster } from "../src/learning/queries";
 import {
@@ -59,6 +60,10 @@ import {
 } from "../components/learning/LearningUI";
 import { chipHitSlop, chipStyles } from "../components/ui/chipStyles";
 import * as ds from "../src/theme/tokens";
+import { teacherManagementInApp } from "../src/featureFlags/activities";
+import SectionHeader from "../components/ui/SectionHeader";
+import { exploreStyles } from "../components/activities/exploreStyles";
+import type { ExternalClass } from "../src/learning/externalCatalog";
 const useNav = () => useNavigation<any>();
 const useId = () => (useRoute().params as { id?: string } | undefined)?.id;
 
@@ -79,8 +84,65 @@ export function LearningCreateAction() {
   }} style={explore.iconButton}><Icon name="add" size={ds.iconSize.lg} color={ds.colors.text.primary} /></TouchableOpacity>;
 }
 
-export function LearningExplore({ embedded = false, range, hideMineLink = false }: {
+/** Cantidad de clases en "Esta semana" antes de "Ver todo" (Figma P4.4: 4 cards). */
+const WEEK_PREVIEW = 4;
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Lista de Explorar › Clases en Actividades (P4.4): "Esta semana" (clases con un encuentro en los
+ * próximos 7 días, por fecha; 4 y "Ver todo") y "Más clases" (el resto y el catálogo externo).
+ * Con un rango de fechas activo, "Resultados" sin recorte.
+ */
+function P4ClassList({ activities, external, data, filtered, expanded, onExpand, onOpen, onOpenExternal }: {
+  activities: LearningActivity[];
+  external: ExternalClass[];
+  data: LearningData;
+  filtered: boolean;
+  expanded: boolean;
+  onExpand: () => void;
+  onOpen: (id: string) => void;
+  onOpenExternal: (id: string) => void;
+}) {
+  const now = Date.now();
+  const nextStart = (activity: LearningActivity) => sessionsFor(data, activity.id).map(item => Date.parse(item.starts_at)).filter(time => time > now).sort((a, b) => a - b)[0] ?? Infinity;
+  const sorted = [...activities].sort((a, b) => nextStart(a) - nextStart(b));
+  const card = (activity: LearningActivity) => <ActivityCard key={activity.id} activity={activity} compact data={data} onPress={() => onOpen(activity.id)} />;
+  const externalCards = external.map(item => <ExternalClassCard key={item.id} item={item} onPress={() => onOpenExternal(item.id)} />);
+  if (filtered) {
+    if (!sorted.length && !external.length) return null;
+    return <View style={explore.p4Section}><SectionHeader title="Resultados" />{sorted.map(card)}{externalCards}</View>;
+  }
+  const week = sorted.filter(activity => nextStart(activity) - now <= WEEK_MS);
+  const later = sorted.filter(activity => nextStart(activity) - now > WEEK_MS);
+  const shownWeek = expanded ? week : week.slice(0, WEEK_PREVIEW);
+  const hasMore = !expanded && (week.length > WEEK_PREVIEW || later.length + external.length > 0);
+  return (
+    <>
+      {week.length ? (
+        <View style={explore.p4Section}>
+          <SectionHeader title="Esta semana" action={hasMore ? { label: "Ver todo", onPress: onExpand, accessibilityLabel: "Ver todas las clases" } : undefined} />
+          {shownWeek.map(card)}
+        </View>
+      ) : null}
+      {(expanded || !week.length) && later.length + external.length ? (
+        <View style={explore.p4Section}>
+          <SectionHeader title="Más clases" />
+          {later.map(card)}
+          {externalCards}
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+export function LearningExplore({ embedded = false, range, hideMineLink = false, switcher }: {
   embedded?: boolean;
+  /**
+   * Actividades P4.4: selector Clases / Sesiones. Con `switcher` Explorar usa el layout del
+   * Prototipo 4: búsqueda + Filtros, selector y prácticas; "Esta semana · Ver todo" y "Más clases".
+   * Mis clases y Lugares no se muestran (las reservas viven en Mis reservas).
+   */
+  switcher?: React.ReactNode;
   /** Rango de fechas inicial (Actividades P4: "Buscar actividades para ese día" / "de esta semana"). */
   range?: { from: string; to: string } | null;
   /** En Actividades, Mis reservas vive en el menú del título: sin el link "Mi agenda y reservas". */
@@ -97,7 +159,9 @@ export function LearningExplore({ embedded = false, range, hideMineLink = false 
     [location, setLocation] = useState(""),
     [date, setDate] = useState(""),
     [dateTo, setDateTo] = useState(""),
-    [filters, setFilters] = useState(false);
+    [filters, setFilters] = useState(false),
+    [allWeek, setAllWeek] = useState(false);
+  const p4 = switcher !== undefined;
   useEffect(() => {
     if (!range) return;
     setTab("activity");
@@ -174,7 +238,31 @@ export function LearningExplore({ embedded = false, range, hideMineLink = false 
           return (
             <>
               <ActiveCommunityFilters selected={communities} onRemove={value=>setCommunities(previous=>previous.filter(item=>item!==value))} onClear={()=>setCommunities([])} />
-              {!embedded && <View style={explore.toolbar}><LearningCreateAction /></View>}
+              {!embedded && teacherManagementInApp && <View style={explore.toolbar}><LearningCreateAction /></View>}
+              {p4 ? <>
+                <View style={exploreStyles.searchRow}>
+                  <View style={exploreStyles.field}>
+                    <Icon name="search" size={ds.iconSize.md} color={ds.colors.text.secondary} />
+                    <TextInput accessibilityLabel="Buscar clases" placeholder="¿Qué te gustaría practicar?" placeholderTextColor={ds.colors.text.secondary} value={query} onChangeText={setQuery} style={exploreStyles.input} returnKeyType="search" />
+                    {!!query && <TouchableOpacity accessibilityRole="button" accessibilityLabel="Limpiar búsqueda" onPress={() => setQuery("")} style={exploreStyles.clear}><Icon name="close" size={ds.iconSize.md} color={ds.colors.text.secondary} /></TouchableOpacity>}
+                  </View>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Filtrar clases" activeOpacity={ds.opacity.pressed} onPress={() => setFilters(true)} style={exploreStyles.filter}><Icon name="options-outline" size={ds.iconSize.lg} color={ds.colors.icon.default} /></TouchableOpacity>
+                </View>
+                <View style={exploreStyles.filters}>
+                  {switcher}
+                  <Chips value={specialty} onChange={setSpecialty} options={[{value:"",label:"Todas las prácticas"},...specs.map(value=>({value,label:value}))]} />
+                </View>
+                <P4ClassList
+                  activities={activities}
+                  external={listedExternalClasses}
+                  data={data}
+                  filtered={!!(date || dateTo)}
+                  expanded={allWeek}
+                  onExpand={() => setAllWeek(true)}
+                  onOpen={id => nav.navigate("LearningActivity", {id})}
+                  onOpenExternal={id => nav.navigate("ExternalCatalogDetail", {id})}
+                />
+              </> : <>
               <View style={explore.search}>
                 <Icon name="search" size={ds.iconSize.md} color={ds.colors.text.secondary} />
                 <TextInput accessibilityLabel="Buscar clases o lugares" placeholder="¿Qué te gustaría practicar?" placeholderTextColor={ds.colors.text.secondary} value={query} onChangeText={setQuery} style={explore.searchInput} returnKeyType="search" />
@@ -187,7 +275,8 @@ export function LearningExplore({ embedded = false, range, hideMineLink = false 
               <DiscoverPathCards selected={communities} onToggle={value=>setCommunities(previous=>previous.includes(value)?previous.filter(item=>item!==value):[...previous,value])} onClear={()=>setCommunities([])} />
               <Chips value={specialty} onChange={setSpecialty} options={[{value:"",label:"Todas las prácticas"},...specs.map(value=>({value,label:value}))]} />
               {tab === "activity" ? <>
-                {hideMineLink ? null : <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ver mi agenda y reservas" onPress={() => nav.navigate("LearningMine")} style={explore.mineLink}><Text style={explore.actionLabel}>Mi agenda y reservas</Text><Icon name="chevron-forward" size={ds.iconSize.md} color={ds.colors.icon.default} /></TouchableOpacity>}
+                {/* Inside the Actividades tab, "Mis reservas" already lists the agenda. */}
+                {embedded || hideMineLink ? null : <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ver mi agenda y reservas" onPress={() => nav.navigate("LearningMine")} style={explore.mineLink}><Text style={explore.actionLabel}>Mi agenda y reservas</Text><Icon name="chevron-forward" size={ds.iconSize.md} color={ds.colors.icon.default} /></TouchableOpacity>}
                 {myClasses.length + myRequestedClasses.length + myRequestedActivities.length > 0 ? <>
                 <Text accessibilityRole="header" style={explore.sectionTitle}>Mis clases</Text>
                 <Text style={explore.sectionHint}>Inscripciones y solicitudes pendientes</Text>
@@ -202,6 +291,7 @@ export function LearningExplore({ embedded = false, range, hideMineLink = false 
                 <Text accessibilityRole="header" style={explore.sectionTitle}>Lugares para practicar</Text>
                 {profiles.map(profile => <ProfileCard key={profile.id} profile={profile} onPress={() => nav.navigate("LearningProfile", {id:profile.id})} />)}
                 {listedExternalPlaces.map(item => <ExternalPlaceCard key={item.id} item={item} onPress={() => nav.navigate("ExternalCatalogDetail", {id:item.id})} />)}
+              </>}
               </>}
               {(tab === "activity" ? activities.length + listedExternalClasses.length : profiles.length + listedExternalPlaces.length) === 0 && (
                 <View style={explore.empty}>
@@ -297,7 +387,7 @@ export function LearningProfileDetail() {
                 {modalityLabels[p.modality]}
                 {p.location ? ` · ${p.location}` : ""}
               </Text>
-              {data.access.managed_ids.includes(p.id) && (
+              {teacherManagementInApp && data.access.managed_ids.includes(p.id) && (
                 <Link
                   label="Editar perfil"
                   onPress={() =>
@@ -354,7 +444,8 @@ export function LearningActivityDetail() {
     q = useLearningData(),
     action = useLearningAction();
   const activity = q.data?.activities.find(item => item.id === id);
-  const canManage = Boolean(activity && q.data?.access.managed_ids.includes(activity.organizer_id));
+  // Management lives in the portal; the in-app editors are hidden unless the build flag is on.
+  const canManage = teacherManagementInApp && Boolean(activity && q.data?.access.managed_ids.includes(activity.organizer_id));
   const canEdit = canManage && activity && !["cancelled", "completed"].includes(activity.status);
   return (
     <Page title="Actividad" headerAction={<View style={{flexDirection:"row",gap:ds.spacing[1]}}>
@@ -458,7 +549,7 @@ export function LearningActivityDetail() {
                   }
                 />
               )}
-              {mine && (
+              {mine && teacherManagementInApp && (
                 <>
                   <LearningActionDock>
                   <Button
@@ -807,7 +898,11 @@ export function LearningRoster() {
                   la actividad esté cancelada.
                 </Text>
               )}
-              {roster.isPending && <Empty text="Cargando alumnos…" />}
+              {roster.isPending && (
+                <SkeletonGroup label="Cargando alumnos">
+                  {[0, 1, 2].map((index) => <CardRowSkeleton key={index} cardStyle={ui.card} lines={[{ text: "title", width: "60%" }, { text: "body", width: "45%" }]} />)}
+                </SkeletonGroup>
+              )}
               {roster.isError && (
                 <View style={ui.notice}>
                   <Text style={ui.body}>{learningError(roster.error)}</Text>
@@ -1377,6 +1472,7 @@ export function LearningActivityEditor() {
 }
 
 const explore = StyleSheet.create({
+  p4Section: { gap: ds.spacing[3] },
   toolbar: {flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:ds.spacing[2]},
   subtitle: {flex:1,...ds.textStyles.body,color:ds.colors.text.secondary},
   iconButton: {width:44,height:44,borderRadius:ds.radii.lg,alignItems:"center",justifyContent:"center",backgroundColor:ds.withAlpha(ds.colors.base.inkSoft, ds.opacity.subtle)},

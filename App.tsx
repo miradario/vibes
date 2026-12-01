@@ -5,13 +5,19 @@ import VibesPoints from "./screens/VibesPoints";
 import {ExternalCatalogDetailScreen} from "./components/learning/ExternalCatalog";
 import Activities, { ClassesTab } from "./screens/Activities";
 import MyBookingsHistory from "./screens/MyBookingsHistory";
-import { useClasesEnabled } from "./src/featureFlags/useClasesEnabled";
+import { useActivitiesFlags } from "./src/featureFlags/useActivitiesFlags";
+import { teacherManagementInApp } from "./src/featureFlags/activities";
+import SessionDetailScreen from "./screens/SessionDetail";
+import SessionHistoryScreen from "./screens/SessionHistory";
+import ClassHistoryScreen from "./screens/ClassHistory";
+import ClassBookingDetailScreen from "./screens/ClassBookingDetail";
+import ProfessionalDetailScreen from "./screens/ProfessionalDetail";
 import {LearningExplore, LearningProfileDetail, LearningActivityDetail, LearningMine, LearningManage, LearningRoster, LearningProfileEditor, LearningActivityEditor} from "./screens/Learning";
 import { useMeetPeople } from "./src/queries/meetPeople.queries";
 import PastChallenges from "./screens/PastChallenges";
 import { getReminderDestination, shouldDeferReminder } from "./src/notifications/reminderNavigation";
 import PastEvents from "./screens/PastEvents";
-import { checkDeferredLinkOnce, type DeferredDestination } from "./src/deeplinks/deferredLink";
+import { checkDeferredLinkOnce, deferredNeedsMainApp, type DeferredDestination } from "./src/deeplinks/deferredLink";
 import VibiOverlay from "./components/VibiOverlay";
 import FtuxGuide from "./components/ftux/FtuxGuide";
 import {
@@ -40,7 +46,9 @@ import React from "react";
 import { AppState, Linking, Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { QueryClient, QueryClientProvider, focusManager } from "@tanstack/react-query";
-import { NavigationContainer, CommonActions } from "@react-navigation/native";
+import { NavigationContainer, CommonActions, getStateFromPath } from "@react-navigation/native";
+import * as WebBrowser from "expo-web-browser";
+import { captureCheckoutReturnUrl } from "./src/sessions/checkoutReturn";
 import { createStackNavigator } from "@react-navigation/stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import Toast from "react-native-toast-message";
@@ -132,8 +140,30 @@ const linking = {
       EventDetail: "event/:eventId",
       ExternalCatalogDetail: "class/:id",
       LearningActivity: "learning/:id",
+      SessionDetail: "session/:id",
       ChallengeDetailScreen: "challenge/:challengeId",
     },
+  },
+  // A Mercado Pago checkout return uses the same session/:id URL. Don't also push SessionDetail;
+  // useSessionCheckout closes the browser and opens Mis reservas.
+  getStateFromPath(path: string, options: Parameters<typeof getStateFromPath>[1]) {
+    if (captureCheckoutReturnUrl(path)) {
+      try { WebBrowser.dismissAuthSession(); } catch { /* already closed */ }
+      return undefined;
+    }
+    return getStateFromPath(path, options);
+  },
+  subscribe(listener: (url: string) => void) {
+    const onReceiveURL = ({ url }: { url: string }) => {
+      if (captureCheckoutReturnUrl(url)) {
+        // The OS may deliver the return to Linking instead of the auth session; close the Mercado Pago sheet.
+        try { WebBrowser.dismissAuthSession(); } catch { /* already closed */ }
+        return;
+      }
+      listener(url);
+    };
+    const subscription = Linking.addEventListener("url", onReceiveURL);
+    return () => subscription.remove();
   },
 };
 let isNavigationReady = false;
@@ -157,6 +187,8 @@ function flushDeferredDestination() {
   if (!pendingDeferredDestination || !isNavigationReady || !nav) return;
   // Wait until Startup/UpdateGate reset the stack, and let a tapped notification go first.
   if (pendingNotificationData || shouldDeferReminder(nav.getCurrentRoute()?.name)) return;
+  // A session invitation opens after signup/login and onboarding, once the main tabs exist.
+  if (deferredNeedsMainApp(pendingDeferredDestination) && !nav.getRootState()?.routes?.some((route: { name: string }) => route.name === "Tab")) return;
   const destination = pendingDeferredDestination;
   pendingDeferredDestination = null;
   nav.dispatch(CommonActions.navigate(destination));
@@ -200,7 +232,7 @@ const CommunityRuntime = () => {
 };
 const AppNavigator = () => {
   const { enabled: meetPeopleEnabled } = useMeetPeople();
-  const clasesEnabled = useClasesEnabled();
+  const activities = useActivitiesFlags();
   const vibesPointsEnabled = useVibesPointsEnabled();
   React.useEffect(() => startRemoteConfig(), []);
   React.useEffect(() => startAppOpenTracking(), []);
@@ -553,8 +585,8 @@ const AppNavigator = () => {
                       ),
                     }}
                   />
-                  {clasesEnabled ? (
-                    <Tab.Screen name="ClassesTab" component={ClassesTab} options={{ tabBarLabel: "Clases" }} />
+                  {activities.visible ? (
+                    <Tab.Screen name="ClassesTab" component={ClassesTab} options={{ tabBarLabel: activities.label }} />
                   ) : null}
                   {meetPeopleEnabled ? (
                   <Tab.Screen
@@ -608,10 +640,16 @@ const AppNavigator = () => {
             <Stack.Screen name="LearningMine" component={LearningStudentScreen} options={{headerShown:false}} />
             <Stack.Screen name="LearningLegacyMine" component={LegacyLearningStudentScreen} options={{headerShown:false}} />
             <Stack.Screen name="MyBookingsHistory" component={MyBookingsHistory} options={{headerShown:false}} />
-            <Stack.Screen name="LearningManage" component={LearningManage} options={{headerShown:false}} />
-            <Stack.Screen name="LearningRoster" component={LearningRoster} options={{headerShown:false}} />
-            <Stack.Screen name="LearningProfileEditor" component={LearningProfileEditor} options={{headerShown:false}} />
-            <Stack.Screen name="LearningActivityEditor" component={LearningActivityEditor} options={{headerShown:false}} />
+            {/* Teacher management lives in the web portal; in-app editors only behind the build flag. */}
+            {teacherManagementInApp ? <Stack.Screen name="LearningManage" component={LearningManage} options={{headerShown:false}} /> : null}
+            {teacherManagementInApp ? <Stack.Screen name="LearningRoster" component={LearningRoster} options={{headerShown:false}} /> : null}
+            {teacherManagementInApp ? <Stack.Screen name="LearningProfileEditor" component={LearningProfileEditor} options={{headerShown:false}} /> : null}
+            {teacherManagementInApp ? <Stack.Screen name="LearningActivityEditor" component={LearningActivityEditor} options={{headerShown:false}} /> : null}
+            <Stack.Screen name="SessionDetail" component={SessionDetailScreen} options={{headerShown:false}} />
+            <Stack.Screen name="SessionHistory" component={SessionHistoryScreen} options={{headerShown:false}} />
+            <Stack.Screen name="ClassHistory" component={ClassHistoryScreen} options={{headerShown:false}} />
+            <Stack.Screen name="ClassBookingDetail" component={ClassBookingDetailScreen} options={{headerShown:false}} />
+            <Stack.Screen name="ProfessionalDetail" component={ProfessionalDetailScreen} options={{headerShown:false}} />
             <Stack.Screen
               name="Login"
               component={Login}

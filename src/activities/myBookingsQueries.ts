@@ -1,31 +1,57 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "../lib/supabase";
+import { useStudentSessions } from "../sessions/sessionsQueries";
+import { useSesionesEnabled } from "../featureFlags/useSesionesEnabled";
 import { useAuthSession } from "../auth/auth.queries";
 import { useLearningData } from "../learning/queries";
 import { useReservationRequests } from "../learning/reservationQueries";
-import { studioStudentEnabled } from "../learning/studioStudent";
+import { useClasesEnabled } from "../featureFlags/useClasesEnabled";
 import { useStudioStudentQuery } from "../learning/studioStudentQueries";
-import { bookingsFromAgenda, bookingsFromStudio, sortBookings, type CalendarMode, type MineView, type MyBooking } from "./myBookings";
+import { bookingsFromAgenda, bookingsFromSessions, bookingsFromStudio, sortBookings, type CalendarMode, type MineView, type MyBooking } from "./myBookings";
+
+/** Fotos de los facilitadores de las sesiones (`learning_profiles.image_url`), en una sola consulta. */
+function useFacilitatorPhotos(ids: string[]) {
+  const key = [...new Set(ids)].sort();
+  return useQuery({
+    queryKey: ["sessions", "organizer-photos", key] as const,
+    enabled: key.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("learning_profiles").select("id,image_url").in("id", key);
+      if (error) throw error;
+      return Object.fromEntries((data ?? []).map((row: { id: string; image_url: string | null }) => [row.id, row.image_url])) as Record<string, string | null>;
+    },
+    staleTime: 5 * 60_000,
+    retry: 1,
+  });
+}
 
 /**
- * Reservas del alumno para Actividades (P4): clases de portal_student (si está habilitado) y la
- * agenda legacy (inscripciones + solicitudes). `everBooked` = tuvo alguna clase o sesión, aunque
- * se haya cancelado; decide si Actividades abre en Mis reservas o en Explorar.
+ * Reservas del alumno para Actividades (P4): clases de portal_student (flag `clases`), la
+ * agenda legacy (inscripciones + solicitudes) y sesiones (flag `sesiones`). `everBooked` = tuvo
+ * alguna clase o sesión, aunque se haya cancelado; decide si abre en Mis reservas o en Explorar.
  */
 export function useMyBookings() {
   const learning = useLearningData();
   const requests = useReservationRequests();
   const studio = useStudioStudentQuery();
+  const studioStudentEnabled = useClasesEnabled();
+  const sesiones = useSesionesEnabled();
+  const sessions = useStudentSessions();
+  const sessionList = useMemo(() => (sesiones ? sessions.data?.sessions ?? [] : []), [sesiones, sessions.data]);
+  const photos = useFacilitatorPhotos(sessionList.map(item => item.organizer_id).filter(Boolean));
   const bookings = useMemo<MyBooking[]>(() => sortBookings([
     ...(learning.data ? bookingsFromAgenda(learning.data, requests.data ?? []) : []),
     ...(studioStudentEnabled && studio.data ? bookingsFromStudio(studio.data, learning.data) : []),
-  ]), [learning.data, requests.data, studio.data]);
-  const everBooked = bookings.length > 0 || !!learning.data?.enrollments.length || !!requests.data?.length
+    ...bookingsFromSessions(sessionList, photos.data ?? {}),
+  ]), [learning.data, requests.data, studio.data, sessionList, photos.data]);
+  const everBooked = bookings.length > 0 || !!learning.data?.enrollments.length || !!requests.data?.length || sessionList.length > 0
     || (studioStudentEnabled && !!(studio.data?.bookings.length || studio.data?.legacy_enrollments.length));
-  const isLoading = learning.isLoading || requests.isLoading || (studioStudentEnabled && studio.isLoading);
+  const isLoading = learning.isLoading || requests.isLoading || (studioStudentEnabled && studio.isLoading) || (sesiones && sessions.isLoading);
   const isError = !learning.data && learning.isError;
-  const refetch = useCallback(() => Promise.all([learning.refetch(), requests.refetch(), studioStudentEnabled ? studio.refetch() : null]), [learning, requests, studio]);
-  return { bookings, everBooked, isLoading, isError, refetch, learning };
+  const refetch = useCallback(() => Promise.all([learning.refetch(), requests.refetch(), studioStudentEnabled ? studio.refetch() : null, sesiones ? sessions.refetch() : null]), [learning, requests, studio, studioStudentEnabled, sesiones, sessions]);
+  return { bookings, everBooked, isLoading, isError, refetch, learning, sessions: sessionList, respondSupported: sessions.data?.respondSupported ?? false };
 }
 
 type ActivitiesPrefs = { mineView: MineView; calendarMode: CalendarMode; everBooked: boolean };

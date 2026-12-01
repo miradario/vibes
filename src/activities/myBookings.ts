@@ -3,11 +3,12 @@ import type { ReservationRequest } from "../learning/reservations";
 import type { StudioStudentData } from "../learning/studioStudent";
 import { studentAgenda } from "../learning/studentAgenda";
 import { learningLocality } from "../learning/filters";
+import { pastSessions, sessionAwaiting, sessionNeedsStudent, sessionStatusLabel, upcomingSessions, type StudentSession } from "../sessions/sessions";
 
 /**
  * Mis reservas (Actividades · Prototipo 4). Modelo único de reserva del alumno para la lista,
- * el calendario y el historial. Hoy se alimenta de clases (portal_student y la agenda legacy);
- * `kind: "session"` y los estados que requieren acción quedan listos para las sesiones.
+ * el calendario y el historial: clases (portal_student y la agenda legacy) y sesiones
+ * (portal_student_sessions), con los estados que requieren acción (confirmar o pagar).
  */
 export const ACTIVITIES_TIMEZONE = "America/Argentina/Buenos_Aires";
 
@@ -31,8 +32,11 @@ export type MyBooking = {
   imageUrl?: string | null;
   facilitatorName?: string;
   facilitatorPhotoUrl?: string | null;
-  /** Pantalla de detalle existente. */
-  target: { route: "LearningActivity" | "ExternalCatalogDetail"; id: string };
+  facilitatorId?: string;
+  /** Estado de la sesión tal como lo muestra SessionDetail (p. ej. "Esperando el pago"). */
+  statusLabel?: string;
+  /** Detalle existente. Las sesiones abren el sheet de detalle (P4.15) desde Mis reservas. */
+  target: { route: "LearningActivity" | "ExternalCatalogDetail" | "SessionDetail"; id: string };
 };
 
 const placeName = (data: LearningData | undefined, placeId: string | null | undefined) =>
@@ -80,6 +84,36 @@ export function bookingsFromStudio(studio: StudioStudentData, data?: LearningDat
   });
 }
 
+/**
+ * Sesiones del alumno → MyBooking. Entran las próximas (incluye canceladas con pago a resolver) y
+ * el historial de `pastSessions`; no entran las pendientes que terminaron sin confirmarse.
+ */
+export function bookingsFromSessions(sessions: StudentSession[], photos: Record<string, string | null> = {}, now = Date.now()): MyBooking[] {
+  const shown = new Map<string, StudentSession>();
+  for (const session of [...upcomingSessions(sessions, now), ...pastSessions(sessions, now)]) shown.set(session.id, session);
+  for (const session of sessions) if (session.status === "cancelled" && Date.parse(session.ends_at) > now) shown.set(session.id, session);
+  return [...shown.values()].map(session => {
+    const needs = sessionNeedsStudent(session, now);
+    const awaiting = sessionAwaiting(session);
+    return {
+      id: `session:${session.id}`,
+      kind: "session" as const,
+      title: session.title?.trim() || "Sesión",
+      startsAt: session.starts_at,
+      endsAt: session.ends_at,
+      timezone: ACTIVITIES_TIMEZONE,
+      status: session.status,
+      action: needs ?? undefined,
+      place: session.location || undefined,
+      facilitatorName: session.organizer_name || undefined,
+      facilitatorId: session.organizer_id,
+      facilitatorPhotoUrl: photos[session.organizer_id] ?? null,
+      statusLabel: session.status === "pending" && awaiting !== "student" ? sessionStatusLabel(session) : undefined,
+      target: { route: "SessionDetail" as const, id: session.id },
+    };
+  });
+}
+
 export function sortBookings(bookings: MyBooking[]) {
   return bookings.filter(item => Number.isFinite(Date.parse(item.startsAt))).sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
 }
@@ -118,7 +152,7 @@ export function bookingTags(booking: MyBooking): { label: string; tone: "info" |
   else if (booking.action === "pay") tags.push({ label: "Pago pendiente", tone: "warning" });
   else if (booking.action === "confirm") tags.push({ label: "Te toca confirmar", tone: "info" });
   else if (booking.status === "waitlist") tags.push({ label: "Lista de espera", tone: "info" });
-  else if (booking.status === "pending") tags.push({ label: booking.kind === "session" ? "Esperando confirmación del facilitador" : "Pendiente de confirmación", tone: "info" });
+  else if (booking.status === "pending") tags.push({ label: booking.statusLabel ?? (booking.kind === "session" ? "Esperando confirmación del facilitador" : "Pendiente de confirmación"), tone: "info" });
   return tags;
 }
 

@@ -10,8 +10,12 @@ import Events from "./Events";
 import { LearningExplore, LearningCreateAction } from "./Learning";
 import ClassesHub from "./ClassesHub";
 import * as ds from "../src/theme/tokens";
+import { teacherManagementInApp } from "../src/featureFlags/activities";
 
-/** Pestaña Actividades (clases): título como selector Mis reservas / Explorar (Prototipo 4). */
+/**
+ * Tab "Clases" / "Sesiones" / "Actividades" (según los flags `clases` y `sesiones`), Prototipo 4:
+ * el título es el selector Mis reservas / Explorar (ver ClassesHub).
+ */
 export function ClassesTab() {
   return <ClassesHub />;
 }
@@ -24,7 +28,7 @@ export default function Activities({ section = "events" }: { section?: "events" 
   return (
     <ScreenContainer style={s.screen}>
       <View style={s.header}>
-        <View style={s.titleRow}><Text accessibilityRole="header" style={s.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{activeSection === "classes" ? (english ? "Classes" : "Clases") : (english ? "Events" : "Eventos")}</Text>{activeSection === "classes" ? <LearningCreateAction /> : <View style={s.actions}>{([["add", "Crear evento", "CreateEvent"], ["archive-outline", "Ver eventos pasados", "PastEvents"]] as const).map(([icon, label, route]) => <TouchableOpacity key={route} accessibilityRole="button" accessibilityLabel={label} style={s.action} onPress={() => navigation.navigate(route as never)}><Icon name={icon} size={ds.iconSize.lg} color={c.primaryText} /></TouchableOpacity>)}</View>}</View>
+        <View style={s.titleRow}><Text accessibilityRole="header" style={s.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{activeSection === "classes" ? (english ? "Classes" : "Clases") : (english ? "Events" : "Eventos")}</Text>{activeSection === "classes" ? (teacherManagementInApp ? <LearningCreateAction /> : null) : <View style={s.actions}>{([["add", "Crear evento", "CreateEvent"], ["archive-outline", "Ver eventos pasados", "PastEvents"]] as const).map(([icon, label, route]) => <TouchableOpacity key={route} accessibilityRole="button" accessibilityLabel={label} style={s.action} onPress={() => navigation.navigate(route as never)}><Icon name={icon} size={ds.iconSize.lg} color={c.primaryText} /></TouchableOpacity>)}</View>}</View>
 
       </View>
       {activeSection === "events" ? <Events section="event" embedded /> : <LearningExplore embedded />}

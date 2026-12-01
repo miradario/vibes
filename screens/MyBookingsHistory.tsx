@@ -23,7 +23,7 @@ export default function MyBookingsHistory() {
       ) : groups.length ? groups.map(group => (
         <View key={group.key} style={styles.group}>
           <DayTitle>{fullDayTitle(group.key)}</DayTitle>
-          {group.items.map(item => <BookingRow key={item.id} booking={item} onPress={() => navigation.navigate(item.target.route, { id: item.target.id })} />)}
+          {group.items.map(item => <BookingRow key={item.id} booking={item} onPress={() => navigation.navigate(item.target.route, item.kind === "session" ? { id: item.target.id, readOnly: true } : { id: item.target.id })} />)}
         </View>
       )) : <Text style={styles.empty}>Todavía no hay actividades en tu historial.</Text>}
     </Page>
