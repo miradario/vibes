@@ -274,13 +274,21 @@ export function relativeStart(booking: MyBooking, now = Date.now()) {
   const days = Math.round((keyDate(key).getTime() - keyDate(today).getTime()) / 86400000);
   return `En ${days} días`;
 }
-/** Línea de detalle de una fila: lugar · localidad (o el día en el historial). */
-export function bookingDetail(booking: MyBooking, withDay = false) {
+/**
+ * Detalle de una fila en dos partes: `lead` (día y "Sesión con …") y `place` (lugar · localidad).
+ * En sesiones, BookingRow muestra `place` en su propia línea, hasta 2 líneas (Figma P4.1, Layla 1/12).
+ */
+export function bookingDetailParts(booking: MyBooking, withDay = false) {
   const locality = booking.address ? learningLocality(booking.address) : "";
   const where = [booking.place, locality && locality !== booking.place ? locality : ""].filter(Boolean).join(" · ") || booking.address || "";
   const who = booking.kind === "session" && booking.facilitatorName ? `Sesión con ${booking.facilitatorName}` : "";
   const day = withDay ? shortDayLabel(dayKey(booking.startsAt, booking.timezone)) : "";
-  return [day, who, withDay ? booking.place ?? where : where].filter(Boolean).join(" · ");
+  return { lead: [day, who].filter(Boolean).join(" · "), place: withDay ? booking.place ?? where : where };
+}
+
+export function bookingDetail(booking: MyBooking, withDay = false) {
+  const { lead, place } = bookingDetailParts(booking, withDay);
+  return [lead, place].filter(Boolean).join(" · ");
 }
 
 /** Agrupa por día de Buenos Aires, manteniendo el orden de entrada. */

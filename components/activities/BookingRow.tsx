@@ -6,7 +6,7 @@ import Avatar from "../Avatar";
 import Tag from "../ui/Tag";
 import { buttonLabel, buttonStyle } from "../ui/buttonStyles";
 import { bannerStyles, cardStyles } from "../ui/surfaceStyles";
-import { bookingDetail, bookingTags, durationLabel, nextUpWhen, relativeStart, timeLabel, type MyBooking } from "../../src/activities/myBookings";
+import { bookingDetail, bookingDetailParts, bookingTags, durationLabel, nextUpWhen, relativeStart, timeLabel, type MyBooking } from "../../src/activities/myBookings";
 import * as ds from "../../src/theme/tokens";
 
 /**
@@ -17,6 +17,8 @@ export function BookingRow({ booking, onPress, withDay = false }: { booking: MyB
   const cancelled = booking.status === "cancelled";
   const duration = durationLabel(booking);
   const detail = bookingDetail(booking, withDay);
+  const parts = bookingDetailParts(booking, withDay);
+  const session = booking.kind === "session" && !!booking.facilitatorName;
   return (
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Ver ${booking.title}${cancelled ? ", cancelada" : ""}`} activeOpacity={ds.opacity.pressed} onPress={onPress} style={styles.row}>
       <View style={styles.time}>
@@ -26,11 +28,17 @@ export function BookingRow({ booking, onPress, withDay = false }: { booking: MyB
       <View style={styles.rule} />
       <View style={styles.copy}>
         <Text style={[styles.title, cancelled && styles.cancelledTitle]} numberOfLines={2}>{booking.title}</Text>
-        {detail ? (
+        {session ? (
+          /* Sesión: avatar + "Sesión con …" y, debajo, el lugar en hasta 2 líneas con elipsis (Figma P4.1). */
           <View style={styles.detailRow}>
-            {booking.kind === "session" && booking.facilitatorName ? <Avatar uri={booking.facilitatorPhotoUrl ?? null} size={ds.iconSize.md} /> : null}
-            <Text style={styles.detail} numberOfLines={2}>{detail}</Text>
+            <Avatar uri={booking.facilitatorPhotoUrl ?? null} size={ds.iconSize.md} />
+            <View style={styles.detailCopy}>
+              {parts.lead ? <Text style={styles.detailLine} numberOfLines={2}>{parts.lead}</Text> : null}
+              {parts.place ? <Text style={styles.detailLine} numberOfLines={2}>{parts.place}</Text> : null}
+            </View>
           </View>
+        ) : detail ? (
+          <Text style={styles.detail} numberOfLines={2}>{detail}</Text>
         ) : null}
         <View style={styles.tags}>
           {bookingTags(booking).map(tag => <Tag key={tag.label} label={tag.label} tone={tag.tone} />)}
@@ -102,7 +110,9 @@ const styles = StyleSheet.create({
   cancelledTitle: { color: ds.colors.text.secondary, textDecorationLine: "line-through" },
   muted: { color: ds.colors.text.secondary },
   detailRow: { flexDirection: "row", alignItems: "flex-start", gap: ds.spacing[2] },
+  detailCopy: { flex: 1, minWidth: 0 },
   detail: { flex: 1, ...ds.textStyles.bodySmall, color: ds.colors.text.secondary },
+  detailLine: { ...ds.textStyles.bodySmall, color: ds.colors.text.secondary },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: ds.spacing[2], paddingTop: ds.spacing[1] },
   nextCard: { ...cardStyles.base, borderWidth: 2, borderColor: ds.colors.border.selected, padding: ds.spacing[4], gap: ds.spacing[4] },
   nextRow: { flexDirection: "row", alignItems: "flex-start", gap: ds.spacing[4] },

@@ -37,6 +37,29 @@ test('legacy agenda and studio bookings map to classes with place, address and d
   assert.deepEqual(b.bookingTags(studio[0]).map(tag => tag.label), ['Clase', 'Lista de espera']);
 });
 
+test('session detail splits lead and place; place may wrap two lines in the row', () => {
+  const session = row('s', '2026-12-05T19:00:00-03:00', {
+    kind: 'session',
+    facilitatorName: 'Ana Ruiz',
+    place: 'Consultorio Zen · Espacio Holístico Integral de Terapias Complementarias',
+    address: 'Av. Hipólito Yrigoyen 1234, San Vicente',
+  });
+  const parts = b.bookingDetailParts(session);
+  assert.equal(parts.lead, 'Sesión con Ana Ruiz');
+  assert.equal(parts.place, 'Consultorio Zen · Espacio Holístico Integral de Terapias Complementarias · San Vicente');
+  assert.equal(b.bookingDetail(session), 'Sesión con Ana Ruiz · Consultorio Zen · Espacio Holístico Integral de Terapias Complementarias · San Vicente');
+  const history = b.bookingDetailParts(session, true);
+  assert.equal(history.lead, 'Sáb 5 dic · Sesión con Ana Ruiz');
+  assert.equal(history.place, 'Consultorio Zen · Espacio Holístico Integral de Terapias Complementarias');
+  const header = fs.readFileSync('components/activities/ActivitiesHeader.tsx', 'utf8');
+  assert.match(header, /componentSize\.displayTitleMin/);
+  const rowSrc = fs.readFileSync('components/activities/BookingRow.tsx', 'utf8');
+  assert.match(rowSrc, /parts\.place \? <Text style=\{styles.detailLine\} numberOfLines=\{2\}/);
+  const sizes = fs.readFileSync('src/theme/tokens/sizes.ts', 'utf8');
+  assert.match(sizes, /displayTitleMin: 28/);
+});
+
+
 test('tags follow the P4 legend: cancelled neutral, pago pendiente warning, te toca confirmar info', () => {
   assert.deepEqual(b.bookingTags(row('x', '2026-12-01T09:00:00-03:00', { status: 'cancelled' })).map(tag => [tag.label, tag.tone]), [['Clase', 'info'], ['Cancelada', 'neutral']]);
   assert.deepEqual(b.bookingTags(row('y', '2026-12-01T09:00:00-03:00', { kind: 'session', action: 'pay' })).map(tag => [tag.label, tag.tone]), [['Sesión', 'info'], ['Pago pendiente', 'warning']]);
