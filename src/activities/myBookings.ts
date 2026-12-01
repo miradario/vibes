@@ -123,7 +123,9 @@ export const isPastBooking = (booking: MyBooking, now = Date.now()) => Date.pars
 export const upcomingBookings = (bookings: MyBooking[], now = Date.now()) => bookings.filter(item => !isPastBooking(item, now));
 /** Próximas activas (no canceladas): cuentan para "N próximas" y para Tu próxima actividad. */
 export const activeUpcoming = (bookings: MyBooking[], now = Date.now()) => upcomingBookings(bookings, now).filter(item => item.status !== "cancelled");
-export const pastBookings = (bookings: MyBooking[], now = Date.now()) => bookings.filter(item => isPastBooking(item, now)).reverse();
+/** Anteriores: más recientes primero, sin depender del orden de entrada. */
+export const pastBookings = (bookings: MyBooking[], now = Date.now()) =>
+  sortBookings(bookings.filter(item => isPastBooking(item, now))).reverse();
 export const pendingActions = (bookings: MyBooking[], action: BookingAction, now = Date.now()) =>
   activeUpcoming(bookings, now).filter(item => item.action === action).length;
 

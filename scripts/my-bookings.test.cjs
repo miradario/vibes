@@ -76,4 +76,11 @@ test('dates in Buenos Aires: groups, next-up labels and calendar grid', () => {
   assert.equal(b.monthShortTitle('2026-09'), 'Sep 2026');
   assert.deepEqual(b.dayDots([row('c', '2026-12-05T08:00:00-03:00', { status: 'cancelled' }), row('b', '2026-12-05T09:00:00-03:00', { kind: 'session', action: 'confirm' }), row('a', '2026-12-05T10:00:00-03:00')]), ['class', 'session', 'action', 'cancelled']);
   assert.equal(b.shortDayLabel('2026-11-21'), 'Sáb 21 nov');
+  // Anteriores: más reciente primero, aunque el input venga en otro orden (P4.3).
+  const now = Date.parse('2026-11-30T16:00:00-03:00');
+  const previous = b.pastBookings([
+    row('o1', '2026-11-21T10:00:00-03:00'),
+    row('o2', '2026-11-18T19:30:00-03:00'),
+  ], now);
+  assert.deepEqual(previous.map((item) => item.id), ['o1', 'o2']);
 });
