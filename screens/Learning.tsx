@@ -16,7 +16,7 @@ import { useReservationRequests } from "../src/learning/reservationQueries";
 import { reservationDateLabel } from "../src/learning/reservations";
 import {ExternalClassCard, ExternalPlaceCard} from "../components/learning/ExternalCatalog";
 import {externalClasses, unimportedCatalogClasses, externalPlaces, matchesExternalClass, matchesExternalPlace} from "../src/learning/externalCatalog";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Alert, View, TouchableOpacity, ScrollView, StyleSheet } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { Text, TextInput } from "../components/Typography";
@@ -79,7 +79,13 @@ export function LearningCreateAction() {
   }} style={explore.iconButton}><Icon name="add" size={ds.iconSize.lg} color={ds.colors.text.primary} /></TouchableOpacity>;
 }
 
-export function LearningExplore({ embedded = false }: { embedded?: boolean }) {
+export function LearningExplore({ embedded = false, range, hideMineLink = false }: {
+  embedded?: boolean;
+  /** Rango de fechas inicial (Actividades P4: "Buscar actividades para ese día" / "de esta semana"). */
+  range?: { from: string; to: string } | null;
+  /** En Actividades, Mis reservas vive en el menú del título: sin el link "Mi agenda y reservas". */
+  hideMineLink?: boolean;
+}) {
   const [communities, setCommunities] = useCommunityFilter();
   const requests = useReservationRequests();
   const nav = useNav(),
@@ -92,6 +98,12 @@ export function LearningExplore({ embedded = false }: { embedded?: boolean }) {
     [date, setDate] = useState(""),
     [dateTo, setDateTo] = useState(""),
     [filters, setFilters] = useState(false);
+  useEffect(() => {
+    if (!range) return;
+    setTab("activity");
+    setDate(range.from);
+    setDateTo(range.to);
+  }, [range]);
   return (
     <Page title="Clases y espacios" embedded={embedded}>
       <LearningGate query={q}>
@@ -175,7 +187,7 @@ export function LearningExplore({ embedded = false }: { embedded?: boolean }) {
               <DiscoverPathCards selected={communities} onToggle={value=>setCommunities(previous=>previous.includes(value)?previous.filter(item=>item!==value):[...previous,value])} onClear={()=>setCommunities([])} />
               <Chips value={specialty} onChange={setSpecialty} options={[{value:"",label:"Todas las prácticas"},...specs.map(value=>({value,label:value}))]} />
               {tab === "activity" ? <>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ver mi agenda y reservas" onPress={() => nav.navigate("LearningMine")} style={explore.mineLink}><Text style={explore.actionLabel}>Mi agenda y reservas</Text><Icon name="chevron-forward" size={ds.iconSize.md} color={ds.colors.icon.default} /></TouchableOpacity>
+                {hideMineLink ? null : <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ver mi agenda y reservas" onPress={() => nav.navigate("LearningMine")} style={explore.mineLink}><Text style={explore.actionLabel}>Mi agenda y reservas</Text><Icon name="chevron-forward" size={ds.iconSize.md} color={ds.colors.icon.default} /></TouchableOpacity>}
                 {myClasses.length + myRequestedClasses.length + myRequestedActivities.length > 0 ? <>
                 <Text accessibilityRole="header" style={explore.sectionTitle}>Mis clases</Text>
                 <Text style={explore.sectionHint}>Inscripciones y solicitudes pendientes</Text>

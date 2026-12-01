@@ -1,0 +1,120 @@
+import React, { useState } from "react";
+import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Text } from "../Typography";
+import Icon from "../Icon";
+import Avatar from "../Avatar";
+import Tag from "../ui/Tag";
+import { buttonLabel, buttonStyle } from "../ui/buttonStyles";
+import { bannerStyles, cardStyles } from "../ui/surfaceStyles";
+import { bookingDetail, bookingTags, durationLabel, nextUpWhen, relativeStart, timeLabel, type MyBooking } from "../../src/activities/myBookings";
+import * as ds from "../../src/theme/tokens";
+
+/**
+ * BookingRow (Figma P4 · Mock/BookingRow): hora + duración, regla, título, detalle (con avatar del
+ * facilitador en sesiones), tags de tipo/estado y chevron. Cancelada: título tachado y texto gris.
+ */
+export function BookingRow({ booking, onPress, withDay = false }: { booking: MyBooking; onPress: () => void; withDay?: boolean }) {
+  const cancelled = booking.status === "cancelled";
+  const duration = durationLabel(booking);
+  const detail = bookingDetail(booking, withDay);
+  return (
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Ver ${booking.title}${cancelled ? ", cancelada" : ""}`} activeOpacity={ds.opacity.pressed} onPress={onPress} style={styles.row}>
+      <View style={styles.time}>
+        <Text style={[styles.hour, cancelled && styles.muted]}>{timeLabel(booking.startsAt, booking.timezone)}</Text>
+        {duration ? <Text style={styles.duration}>{duration}</Text> : null}
+      </View>
+      <View style={styles.rule} />
+      <View style={styles.copy}>
+        <Text style={[styles.title, cancelled && styles.cancelledTitle]} numberOfLines={2}>{booking.title}</Text>
+        {detail ? (
+          <View style={styles.detailRow}>
+            {booking.kind === "session" && booking.facilitatorPhotoUrl ? <Avatar uri={booking.facilitatorPhotoUrl} size={ds.iconSize.md} /> : null}
+            <Text style={styles.detail} numberOfLines={2}>{detail}</Text>
+          </View>
+        ) : null}
+        <View style={styles.tags}>
+          {bookingTags(booking).map(tag => <Tag key={tag.label} label={tag.label} tone={tag.tone} />)}
+        </View>
+      </View>
+      <Icon name="chevron-forward" size={ds.iconSize.lg} color={ds.colors.icon.muted} />
+    </TouchableOpacity>
+  );
+}
+
+/** Tu próxima actividad (Figma P4 · NextUpCard): borde 2 `border/selected`, miniatura 76, acciones sm. */
+export function NextUpCard({ booking, onOpen, onDirections, now }: { booking: MyBooking; onOpen: () => void; onDirections?: () => void; now: number }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <View style={styles.nextCard}>
+      <View style={styles.nextRow}>
+        <View style={styles.thumb}>
+          {booking.imageUrl && !failed
+            ? <Image source={{ uri: booking.imageUrl }} onError={() => setFailed(true)} style={styles.thumbImage} resizeMode="cover" />
+            : <Icon name="calendar-outline" size={ds.iconSize.lg} color={ds.colors.icon.muted} />}
+        </View>
+        <View style={styles.nextCopy}>
+          <Text style={styles.relative}>{relativeStart(booking, now)}</Text>
+          <Text style={styles.nextTitle} numberOfLines={2}>{booking.title}</Text>
+          <Text style={styles.nextWhen}>{nextUpWhen(booking, now)}</Text>
+          {booking.place ? <Text style={styles.detail} numberOfLines={1}>{booking.place}</Text> : null}
+          {booking.address ? <Text style={styles.detail} numberOfLines={2}>{booking.address}</Text> : null}
+        </View>
+      </View>
+      <View style={styles.nextActions}>
+        {onDirections ? (
+          <TouchableOpacity accessibilityRole="button" activeOpacity={ds.opacity.pressed} onPress={onDirections} style={[buttonStyle("ghost", "sm"), styles.nextAction]}>
+            <Text style={buttonLabel("sm", "ghost")}>Cómo llegar</Text>
+          </TouchableOpacity>
+        ) : null}
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Ver detalle de ${booking.title}`} activeOpacity={ds.opacity.pressed} onPress={onOpen} style={[buttonStyle("secondary", "sm"), styles.nextAction]}>
+          <Text style={buttonLabel("sm", "secondary")}>Ver detalle</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+/** Banner warning (DS §5.21) de Mis reservas: algo para confirmar o pagar. */
+export function ActionBanner({ text }: { text: string }) {
+  return (
+    <View style={[bannerStyles.base, bannerStyles.warning, styles.banner]} accessibilityRole="alert">
+      <Icon name="warning-outline" size={ds.iconSize.md} color={ds.colors.icon.default} />
+      <Text style={styles.bannerText}>{text}</Text>
+    </View>
+  );
+}
+
+/** Título de un grupo de días ("Martes 1 de diciembre"). */
+export function DayTitle({ children }: { children: string }) {
+  return <Text accessibilityRole="header" style={styles.dayTitle}>{children}</Text>;
+}
+
+const styles = StyleSheet.create({
+  row: { ...cardStyles.base, borderColor: ds.colors.border.default, flexDirection: "row", alignItems: "center", gap: ds.spacing[3], padding: ds.spacing[4] },
+  /* Columna de hora de la fila (Figma P4 · BookingRow: 52). */
+  time: { width: 52, gap: ds.spacing[0] },
+  hour: { ...ds.textStyles.label, color: ds.colors.text.primary },
+  duration: { ...ds.textStyles.caption, color: ds.colors.text.secondary },
+  /* Regla vertical entre hora y texto (Figma P4 · BookingRow: 1 × 44). */
+  rule: { width: ds.componentSize.divider, height: 44, backgroundColor: ds.colors.border.subtle },
+  copy: { flex: 1, gap: ds.spacing[1] },
+  title: { ...ds.textStyles.subtitle, color: ds.colors.text.primary },
+  cancelledTitle: { color: ds.colors.text.secondary, textDecorationLine: "line-through" },
+  muted: { color: ds.colors.text.secondary },
+  detailRow: { flexDirection: "row", alignItems: "flex-start", gap: ds.spacing[2] },
+  detail: { flex: 1, ...ds.textStyles.bodySmall, color: ds.colors.text.secondary },
+  tags: { flexDirection: "row", flexWrap: "wrap", gap: ds.spacing[2], paddingTop: ds.spacing[1] },
+  nextCard: { ...cardStyles.base, borderWidth: 2, borderColor: ds.colors.border.selected, padding: ds.spacing[4], gap: ds.spacing[4] },
+  nextRow: { flexDirection: "row", alignItems: "flex-start", gap: ds.spacing[4] },
+  thumb: { width: ds.componentSize.cardThumb, height: ds.componentSize.cardThumb, borderRadius: ds.radii.md, overflow: "hidden", backgroundColor: ds.colors.bg.subtle, alignItems: "center", justifyContent: "center" },
+  thumbImage: { ...StyleSheet.absoluteFillObject },
+  nextCopy: { flex: 1, gap: ds.spacing[1] },
+  relative: { ...ds.textStyles.caption, color: ds.colors.text.accent },
+  nextTitle: { ...ds.textStyles.heading, color: ds.colors.text.primary },
+  nextWhen: { ...ds.textStyles.bodySmall, color: ds.colors.text.primary },
+  nextActions: { flexDirection: "row", justifyContent: "flex-end", gap: ds.spacing[2] },
+  nextAction: { flex: 1 },
+  banner: { flexDirection: "row", alignItems: "center", gap: ds.spacing[3] },
+  bannerText: { flex: 1, ...ds.textStyles.bodySmall, color: ds.colors.text.primary },
+  dayTitle: { ...ds.textStyles.label, color: ds.colors.text.secondary },
+});

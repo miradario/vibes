@@ -4,6 +4,7 @@ import { useVibesPointsEnabled } from "./src/featureFlags/useVibesPointsEnabled"
 import VibesPoints from "./screens/VibesPoints";
 import {ExternalCatalogDetailScreen} from "./components/learning/ExternalCatalog";
 import Activities, { ClassesTab } from "./screens/Activities";
+import MyBookingsHistory from "./screens/MyBookingsHistory";
 import { useClasesEnabled } from "./src/featureFlags/useClasesEnabled";
 import {LearningExplore, LearningProfileDetail, LearningActivityDetail, LearningMine, LearningManage, LearningRoster, LearningProfileEditor, LearningActivityEditor} from "./screens/Learning";
 import { useMeetPeople } from "./src/queries/meetPeople.queries";
@@ -606,6 +607,7 @@ const AppNavigator = () => {
             <Stack.Screen name="LearningReservation" component={LearningReservationScreen} options={{headerShown:false}} />
             <Stack.Screen name="LearningMine" component={LearningStudentScreen} options={{headerShown:false}} />
             <Stack.Screen name="LearningLegacyMine" component={LegacyLearningStudentScreen} options={{headerShown:false}} />
+            <Stack.Screen name="MyBookingsHistory" component={MyBookingsHistory} options={{headerShown:false}} />
             <Stack.Screen name="LearningManage" component={LearningManage} options={{headerShown:false}} />
             <Stack.Screen name="LearningRoster" component={LearningRoster} options={{headerShown:false}} />
             <Stack.Screen name="LearningProfileEditor" component={LearningProfileEditor} options={{headerShown:false}} />

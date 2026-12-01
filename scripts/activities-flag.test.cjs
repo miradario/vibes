@@ -22,6 +22,8 @@ test('events and classes render independent screens without a shared selector', 
     '../components/Typography': { Text: 'Text' },
     './Events': { default: 'Events' },
     './Learning': { LearningExplore: 'Classes', LearningCreateAction: 'CreateClass' },
+    './ClassesHub': { default: 'ClassesHub' },
+    '../src/theme/tokens': { spacing: {}, radii: {}, iconSize: {}, opacity: {}, textStyles: {}, colors: { base: {} }, withAlpha: () => '' },
   };
   const module = { exports: {} };
   const source = ts.transpileModule(fs.readFileSync('screens/Activities.tsx', 'utf8'), {
@@ -42,6 +44,8 @@ test('events and classes render independent screens without a shared selector', 
   assert.ok(tree.some(node => node.type === 'CreateClass'));
   assert.ok(!tree.some(node => node.type === 'Events'));
   assert.equal(tree.filter(node => node.props.accessibilityRole === 'tab').length, 0);
+  // P4: la pestaña Clases usa el título como selector (ClassesHub), sin pestañas internas.
+  assert.equal(module.exports.ClassesTab().type, 'ClassesHub');
   const app = fs.readFileSync('App.tsx', 'utf8');
   assert.match(app, /clasesEnabled \? \([\s\S]*?name="ClassesTab" component=\{ClassesTab\}/);
 });

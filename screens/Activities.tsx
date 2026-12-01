@@ -8,10 +8,12 @@ import { vibesTheme } from "../src/theme/vibesTheme";
 import { useI18n } from "../src/i18n";
 import Events from "./Events";
 import { LearningExplore, LearningCreateAction } from "./Learning";
+import ClassesHub from "./ClassesHub";
 import * as ds from "../src/theme/tokens";
 
+/** Pestaña Actividades (clases): título como selector Mis reservas / Explorar (Prototipo 4). */
 export function ClassesTab() {
-  return <Activities section="classes" />;
+  return <ClassesHub />;
 }
 
 export default function Activities({ section = "events" }: { section?: "events" | "classes" }) {
