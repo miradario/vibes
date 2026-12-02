@@ -36,6 +36,7 @@ test('typing does not replay sheet animation; close calls the latest callback on
   vm.runInNewContext(source, { exports: output, require: name => {
     if (name === 'react') return react;
     if (name === 'react-native') return native;
+    if (name === '../src/theme/tokens') return { spacing: { 6: 24 } };
     return { vibesTheme: { motion: { modal: { offsetY: 100 } } } };
   }});
   const render = (visible, onClosed) => {
