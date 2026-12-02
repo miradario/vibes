@@ -4,8 +4,8 @@
     "name": "Vibes",
     "slug": "vibe",
     "scheme": "com.gurudevelopers.vibes",
-    "version": "1.4.1",
-    "runtimeVersion": "1.4.1",
+    "version": "1.4.2",
+    "runtimeVersion": "1.4.2",
     "orientation": "portrait",
     "icon": "./assets/icon-flat.png",
     "updates": {
