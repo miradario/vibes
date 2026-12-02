@@ -122,7 +122,12 @@ test('NextUpCard shows facilitator photo or initial, and the facilitator name un
   assert.match(next, /accessibilityLabel=\{`Cómo llegar a \$\{location\}`\}/);
   assert.match(next, /location-outline/);
   assert.match(src, /textDecorationLine: "underline"/);
-  assert.match(src, /directionsLabel[\s\S]*colors\.text\.accent/);
+  assert.match(src, /directionsLabel[\s\S]*colors\.text\.secondary/);
+  assert.match(src, /nextCard:[\s\S]*borderColor: ds\.colors\.border\.default/);
+  assert.doesNotMatch(src, /nextCard:[\s\S]*border\.selected/);
+  assert.match(next, /colors\.icon\.muted/);
+  assert.doesNotMatch(next, /icon\.accent/);
+  assert.match(src, /relative:[\s\S]*colors\.text\.accent/);
   assert.match(src, /minHeight: ds\.touchTarget/);
   assert.match(next, /opacity\.pressed/);
   assert.match(next, /buttonStyle\("secondary", "sm"\)/);
