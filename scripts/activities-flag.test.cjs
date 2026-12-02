@@ -130,6 +130,7 @@ test('ThumbImage is the preloaded placeholder for Explorar and NextUp thumbs; ch
   assert.match(thumb, /bg\.avatarInitials/);
   assert.match(thumb, /textStyles\.heading/);
   assert.match(thumb, /onError/);
+  assert.doesNotMatch(thumb, /onLoadStart=/);
   const photo = fs.readFileSync('components/learning/LearningUI.tsx', 'utf8');
   assert.match(photo, /<ThumbImage uri=\{url\}/);
   assert.doesNotMatch(photo, /image-outline/);
