@@ -21,7 +21,7 @@ import * as ds from "../src/theme/tokens";
 /** Subtítulo de Explorar en el menú (Figma P4.2 / P4.5), según los flags `clases` / `sesiones`. */
 const exploreSubtitle = (kinds: ActivitiesKind[]) => kinds.length > 1 ? "Clases y sesiones" : kinds[0] === "sessions" ? "Sesiones" : "Clases";
 
-type Params = { view?: ActivitiesView; from?: string; to?: string; section?: string; kind?: ActivitiesKind } | undefined;
+type Params = { view?: ActivitiesView; from?: string; to?: string; section?: string; kind?: ActivitiesKind; sessionId?: string } | undefined;
 
 /**
  * Pestaña Actividades (ClassesTab), Prototipo 4: un solo tab sin pestañas internas. El título es el
@@ -58,11 +58,14 @@ export default function ClassesHub() {
     if (view || !ready) return;
     if (everBooked || !isLoading) setView(defaultActivitiesView(everBooked));
   }, [view, ready, everBooked, isLoading]);
-  // Deep link / navegación con { view, from, to, kind } o { section: "mine" }.
+  // Deep link / navegación con { view, from, to, kind }, { section: "mine" } o
+  // { sessionId } desde Home › Próximas actividades (mismo SessionSheet que Mis reservas).
   useEffect(() => {
-    if (opensReservations(params)) {
+    const sessionId = typeof params?.sessionId === "string" && params.sessionId ? params.sessionId : undefined;
+    if (opensReservations(params) || sessionId) {
       setView("mine");
-      navigation.setParams({ section: undefined });
+      if (sessionId) setSheetId(sessionId);
+      navigation.setParams({ section: undefined, sessionId: undefined });
       return;
     }
     if (!params?.view) return;

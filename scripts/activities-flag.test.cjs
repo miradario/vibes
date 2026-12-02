@@ -65,7 +65,9 @@ test('P4: ClassesTab is ClassesHub (title as Mis reservas / Explorar selector)',
   // `section: "mine"` (Home, checkout return, SessionDetail back) opens Mis reservas and clears the param.
   assert.match(hub, /opensReservations\(params\)/);
   assert.match(hub, /setView\("mine"\)/);
-  assert.match(hub, /setParams\(\{ section: undefined \}\)/);
+  assert.match(hub, /setParams\(\{ section: undefined, sessionId: undefined \}\)/);
+  assert.match(hub, /params\?\.sessionId/);
+  assert.match(hub, /setSheetId\(sessionId\)/);
   // Sessions open the P4.15 bottom sheet; classes keep their detail screens.
   assert.match(hub, /booking\.kind === "session"\s*\? setSheetId\(booking\.target\.id\)/);
   assert.match(hub, /<SessionSheet /);
