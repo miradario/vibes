@@ -6,7 +6,7 @@ import { learningLocality } from "../learning/filters";
 import { pastSessions, sessionAwaiting, sessionNeedsStudent, sessionStatusLabel, upcomingSessions, type StudentSession } from "../sessions/sessions";
 
 /**
- * Mis reservas (Actividades · Prototipo 4). Modelo único de reserva del alumno para la lista,
+ * Mis actividades (Actividades · Prototipo 4). Modelo único de reserva del alumno para la lista,
  * el calendario y el historial: clases (portal_student y la agenda legacy) y sesiones
  * (portal_student_sessions), con los estados que requieren acción (confirmar o pagar).
  */
@@ -35,7 +35,7 @@ export type MyBooking = {
   facilitatorId?: string;
   /** Estado de la sesión tal como lo muestra SessionDetail (p. ej. "Esperando el pago"). */
   statusLabel?: string;
-  /** Detalle existente. Las sesiones abren el sheet de detalle (P4.15) desde Mis reservas. */
+  /** Detalle existente. Las sesiones abren el sheet de detalle (P4.15) desde Mis actividades. */
   target: { route: "LearningActivity" | "ExternalCatalogDetail" | "SessionDetail"; id: string };
 };
 
@@ -129,7 +129,7 @@ export const pastBookings = (bookings: MyBooking[], now = Date.now()) =>
 export const pendingActions = (bookings: MyBooking[], action: BookingAction, now = Date.now()) =>
   activeUpcoming(bookings, now).filter(item => item.action === action).length;
 
-/** Banner de Mis reservas (P4.1 / P4.14). Pagar tiene prioridad sobre confirmar. */
+/** Banner de Mis actividades (P4.1 / P4.14). Pagar tiene prioridad sobre confirmar. */
 export function actionBannerText(bookings: MyBooking[], now = Date.now()) {
   const pay = pendingActions(bookings, "pay", now);
   if (pay) return `Tenés ${pay} ${pay === 1 ? "sesión pendiente" : "sesiones pendientes"} de pago.`;
@@ -138,7 +138,7 @@ export function actionBannerText(bookings: MyBooking[], now = Date.now()) {
   return null;
 }
 
-/** Subtítulo de "Mis reservas" en el menú del título (P4.2 / P4.5). */
+/** Subtítulo de "Mis actividades" en el menú del título (P4.2 / P4.5). */
 export function mineMenuSubtitle(bookings: MyBooking[], everBooked: boolean, now = Date.now()) {
   if (!everBooked) return "Todavía no tenés reservas";
   const upcoming = activeUpcoming(bookings, now).length;
@@ -305,5 +305,5 @@ export function groupByDay(bookings: MyBooking[]) {
 export type MineView = "list" | "calendar";
 export type CalendarMode = "month" | "week";
 export type ActivitiesView = "mine" | "explore";
-/** Vista por defecto (decisión Agus 30/11): Mis reservas si reservó alguna vez; si no, Explorar. */
+/** Vista por defecto (decisión Agus 30/11): Mis actividades si reservó alguna vez; si no, Explorar. */
 export const defaultActivitiesView = (everBooked: boolean): ActivitiesView => everBooked ? "mine" : "explore";

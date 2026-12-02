@@ -38,7 +38,7 @@ export default function StudioBookingPanel({activityId,initialSessionId}:{activi
     <LearningActionDock><Button label="Reservar encuentro" disabled={!selected||!!existing||mutation.isPending} onPress={()=>setConfirm(true)} /></LearningActionDock>
     <AnimatedSheetModal visible={confirm} onClose={()=>{if(!mutation.isPending)setConfirm(false);}} closeOnBackdropPress={!mutation.isPending} sheetStyle={ui.sheet}>
       <Text style={ui.title}>Confirmar reserva</Text><Text style={ui.body}>{selected ? label(selected.starts_at) : ""}{waitlist ? ". Si no hay cupo, te sumás a la lista de espera." : ". La reserva está sujeta a disponibilidad."}</Text>
-      <Button label={mutation.isPending?"Reservando…":"Confirmar"} disabled={!selected||mutation.isPending} onPress={()=>{if(!selected)return;void mutation.mutateAsync({action:"book",id:selected.id,data:{waitlist:activity.waitlist_enabled&&waitlist}}).then(()=>{setConfirm(false);setNotice("Revisá Mis reservas para ver si quedó confirmada o en espera.");}).catch(()=>setConfirm(false));}} />
+      <Button label={mutation.isPending?"Reservando…":"Confirmar"} disabled={!selected||mutation.isPending} onPress={()=>{if(!selected)return;void mutation.mutateAsync({action:"book",id:selected.id,data:{waitlist:activity.waitlist_enabled&&waitlist}}).then(()=>{setConfirm(false);setNotice("Revisá Mis actividades para ver si quedó confirmada o en espera.");}).catch(()=>setConfirm(false));}} />
       <Button secondary label="Volver" disabled={mutation.isPending} onPress={()=>setConfirm(false)} />
     </AnimatedSheetModal>
   </View>;

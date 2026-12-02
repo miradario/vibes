@@ -32,9 +32,9 @@ export default function UpcomingActivities() {
   const openMine = () => nav.navigate("Tab", { screen: "ClassesTab", params: { section: "mine" } });
   return (
     <View style={s.section}>
-      <SectionHeader title="Próximas actividades" onPress={openMine} accessibilityLabel="Ver mis reservas" />
+      <SectionHeader title="Próximas actividades" onPress={openMine} accessibilityLabel="Ver mis actividades" />
       {notice ? (
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${notice} Ver mis reservas`} activeOpacity={ds.opacity.pressed} onPress={openMine} style={[cardStyles.accent, cardStyles.padding, s.row]}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${notice} Ver mis actividades`} activeOpacity={ds.opacity.pressed} onPress={openMine} style={[cardStyles.accent, cardStyles.padding, s.row]}>
           <Icon name="alert-circle-outline" size={ds.iconSize.md} color={ds.colors.icon.default} />
           <Text style={s.notice}>{notice}</Text>
           <Icon name="chevron-forward" size={ds.iconSize.md} color={ds.colors.icon.muted} />

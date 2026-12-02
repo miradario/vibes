@@ -28,7 +28,7 @@ type Props = {
   dots: (key: string) => DotKind[];
 };
 
-/** Calendario de Mis reservas (P4.9–P4.12): Mes (grilla L–D) o Semana (tira de 7 días), con puntos y leyenda. */
+/** Calendario de Mis actividades (P4.9–P4.12): Mes (grilla L–D) o Semana (tira de 7 días), con puntos y leyenda. */
 export default function BookingsCalendar({ mode, onModeChange, anchor, onAnchorChange, selected, onSelect, today, dots }: Props) {
   const month = monthOf(anchor);
   // Título en una sola línea, sin cortar y sin mover las flechas (Layla 1/12): se mide el ancho

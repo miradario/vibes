@@ -25,11 +25,11 @@ type Params = { view?: ActivitiesView; from?: string; to?: string; section?: str
 
 /**
  * Pestaña Actividades (ClassesTab), Prototipo 4: un solo tab sin pestañas internas. El título es el
- * selector entre Mis reservas y Explorar. Abre en Mis reservas si la persona reservó alguna vez y en
- * Explorar si nunca reservó. Mis reservas tiene lista y calendario (Mes / Semana) y recuerda la vista.
+ * selector entre Mis actividades y Explorar. Abre en Mis actividades si la persona reservó alguna vez y en
+ * Explorar si nunca reservó. Mis actividades tiene lista y calendario (Mes / Semana) y recuerda la vista.
  * Explorar (P4.4 / P4.13) tiene el selector Clases / Sesiones si están los dos flags. Las sesiones
  * abren su detalle como bottom sheet (P4.15). `section: "mine"` (Home, checkout, SessionDetail)
- * abre Mis reservas.
+ * abre Mis actividades.
  */
 export default function ClassesHub() {
   const navigation = useNavigation<any>();

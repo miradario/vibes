@@ -2,16 +2,14 @@ import React, { useEffect, useState } from "react";
 import { Linking, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "../Typography";
-import Icon from "../Icon";
-import Avatar from "../Avatar";
+import SessionSummary, { SessionTotal } from "./SessionSummary";
 import AnimatedSheetModal from "../AnimatedSheetModal";
-import Tag, { type TagTone } from "../ui/Tag";
 import IconButton from "../ui/IconButton";
 import { buttonDisabled, buttonLabel, buttonStyle, type ButtonVariant } from "../ui/buttonStyles";
 import { bannerStyles, cardStyles } from "../ui/surfaceStyles";
 import {
-  canCancelSession, formatCountdown, formatMoney, holdSecondsLeft, isCheckoutProcessing, NO_REFUND_NOTE, PAYMENT_METHOD_LABELS,
-  sessionAwaiting, sessionError, sessionNeedsStudent, sessionPayment, sessionStatusLabel, sessionTime, sessionWhen, whatsappLink,
+  canCancelSession, formatMoney, holdSecondsLeft, isCheckoutProcessing, NO_REFUND_NOTE, PAYMENT_METHOD_LABELS,
+  sessionAwaiting, sessionError, sessionNeedsStudent, sessionPayment, sessionStatusLabel, sessionWhen, whatsappLink,
   type StudentSession,
 } from "../../src/sessions/sessions";
 import { CHECKOUT_PROCESSING_DETAIL, CHECKOUT_PROCESSING_LABEL, CHECKOUT_RETRY_WARNING } from "../../src/sessions/checkoutReturn";
@@ -49,11 +47,8 @@ function Action({ label, variant, onPress, disabled }: { label: string; variant:
   );
 }
 
-const statusTone = (session: StudentSession, needs: ReturnType<typeof sessionNeedsStudent>): TagTone =>
-  session.status === "cancelled" ? "neutral" : needs === "pay" ? "warning" : "info";
-
 /**
- * P4.15 · Detalle de sesión como bottom sheet desde Mis reservas: resumen (facilitador, fecha,
+ * P4.15 · Detalle de sesión como bottom sheet desde Mis actividades: resumen (facilitador, fecha,
  * lugar, estado), Pago (Pagar con Mercado Pago, efectivo / transferencia, a coordinar…),
  * confirmar o rechazar si el facilitador la agendó, WhatsApp y cancelar. Las reglas son las de
  * `src/sessions/sessions.ts` (las mismas de SessionDetail, que sigue para deep links e historial).
@@ -108,15 +103,7 @@ function Body({ session, photoUrl, respondSupported, onClose }: { session: Stude
         <IconButton icon="close" accessibilityLabel="Cerrar" onPress={onClose} />
       </View>
 
-      <View style={[cardStyles.base, cardStyles.padding, styles.outlined, styles.summary]}>
-        <Avatar uri={photoUrl ?? null} size={PHOTO} shape="rounded" borderRadius={ds.radii.md} style={styles.photo} />
-        <View style={styles.copy}>
-          <Text style={styles.body16}>{session.organizer_name}</Text>
-          <Text style={styles.meta}>{sessionWhen(session)}</Text>
-          {session.location ? <Text style={styles.meta}>{session.location}</Text> : null}
-          <Tag label={status} tone={statusTone(session, needs)} />
-        </View>
-      </View>
+      <SessionSummary session={session} photoUrl={photoUrl} status={status} />
 
       {awaiting === "student" && cancellable ? (
         <View style={[bannerStyles.base, bannerStyles.warning, styles.block]}>
@@ -133,8 +120,8 @@ function Body({ session, photoUrl, respondSupported, onClose }: { session: Stude
         </View>
       ) : null}
 
-      <View style={[cardStyles.base, cardStyles.padding, styles.outlined, styles.block]}>
-        <Text style={styles.label}>Pago</Text>
+      <View style={[payment.kind === "pay" || payment.kind === "hold" ? cardStyles.accent : cardStyles.base, cardStyles.padding, styles.block]}>
+        {payment.kind !== "pay" && payment.kind !== "hold" ? <Text style={styles.label}>Pago</Text> : null}
         {processing ? <Text accessibilityLiveRegion="polite" style={styles.body16}>{CHECKOUT_PROCESSING_DETAIL}</Text> : null}
         {!processing && checkoutProgress.showRetryWarning ? <Text accessibilityLiveRegion="polite" style={styles.body16}>{CHECKOUT_RETRY_WARNING}</Text> : null}
         {payment.kind === "coordinate" ? <Text style={styles.body16}>A coordinar con el facilitador.</Text> : null}
@@ -151,16 +138,13 @@ function Body({ session, photoUrl, respondSupported, onClose }: { session: Stude
         {payment.kind === "late" ? <Text style={styles.body16}>Pagaste {formatMoney(payment.amount, payment.currency)}, pero la reserva ya no estaba vigente. Escribile a {session.organizer_name} para resolverlo.</Text> : null}
         {payment.kind === "refunded" ? <Text style={styles.body16}>Total: {formatMoney(payment.amount, payment.currency)} · Pago reintegrado.</Text> : null}
         {payment.kind === "hold" ? <>
-          <Text style={styles.body16}>Total: {formatMoney(payment.amount, payment.currency)}</Text>
-          <Action label={processing ? "Procesando pago…" : "Pagar"} variant="primary" disabled={busy || processing || holdLeft <= 0} onPress={() => pay(payment.orderId)} />
-          <Text style={styles.caption}>{holdLeft > 0
-            ? `Guardamos tu horario hasta las ${sessionTime(payment.expiresAt)} (quedan ${formatCountdown(holdLeft)}). El pago se hace con Mercado Pago y va directo a la cuenta de ${session.organizer_name}. Si cancelás después de pagar, no hay reintegro automático.`
-            : `Se terminó el tiempo para pagar y el horario se libera. Si pagaste justo ahora, lo arreglás con ${session.organizer_name}.`}</Text>
+          <SessionTotal value={formatMoney(payment.amount, payment.currency)} />
+          <Action label={processing ? "Procesando pago…" : "Pagar con Mercado Pago"} variant="primary" disabled={busy || processing || holdLeft <= 0} onPress={() => pay(payment.orderId)} />
+
         </> : null}
         {payment.kind === "pay" ? <>
-          <Text style={styles.body16}>Total: {formatMoney(payment.amount, payment.currency)}</Text>
-          <Action label={processing ? "Procesando pago…" : "Pagar"} variant="primary" disabled={busy || processing} onPress={() => pay(payment.orderId)} />
-          <Text style={styles.caption}>El pago se hace con Mercado Pago en una ventana segura y va directo a la cuenta de {session.organizer_name}. Cuando lo acrediten, lo vas a ver acá. Si cancelás después de pagar, no hay reintegro automático.</Text>
+          <SessionTotal value={formatMoney(payment.amount, payment.currency)} />
+          <Action label={processing ? "Procesando pago…" : "Pagar con Mercado Pago"} variant="primary" disabled={busy || processing} onPress={() => pay(payment.orderId)} />
         </> : null}
         {checkout.isError ? <Text accessibilityRole="alert" style={[styles.body16, styles.error]}>{checkout.error instanceof Error ? checkout.error.message : "No pudimos abrir el pago."}</Text> : null}
       </View>
@@ -175,7 +159,7 @@ function Body({ session, photoUrl, respondSupported, onClose }: { session: Stude
         </View>
       ) : <>
         {whatsapp ? <Action label="Escribir por WhatsApp" variant="secondary" onPress={() => void Linking.openURL(whatsapp).catch(() => {})} /> : null}
-        {cancellable && awaiting !== "student" ? <Action label={payment.kind === "hold" ? "Cancelar reserva" : "Cancelar sesión"} variant="ghost" disabled={busy} onPress={() => setConfirming("cancel")} /> : null}
+        {cancellable && awaiting !== "student" ? <Action label={payment.kind === "hold" ? "Cancelar reserva" : "Cancelar sesión"} variant="link" disabled={busy} onPress={() => setConfirming("cancel")} /> : null}
       </>}
       {notice ? <Text accessibilityLiveRegion="polite" style={styles.meta}>{notice}</Text> : null}
       {mutation.isError ? <Text accessibilityRole="alert" style={[styles.meta, styles.error]}>{sessionError(mutation.error)}</Text> : null}
@@ -183,8 +167,6 @@ function Body({ session, photoUrl, respondSupported, onClose }: { session: Stude
   );
 }
 
-/* Foto del facilitador 64 (Figma P4.15 · resumen/foto), medida del componente. */
-const PHOTO = ds.componentSize.facilitatorPhoto;
 const styles = StyleSheet.create({
   /* Figma P4.15 · Sheet: bg/surface, radio xl arriba, padding X spacing/6, arriba spacing/3, abajo spacing/8. */
   sheet: { backgroundColor: ds.colors.bg.surface, borderTopLeftRadius: ds.radii.xl, borderTopRightRadius: ds.radii.xl, paddingHorizontal: ds.spacing[6], paddingTop: ds.spacing[3], maxHeight: "85%" },
@@ -194,11 +176,6 @@ const styles = StyleSheet.create({
   body: { gap: ds.spacing[4] },
   titleRow: { flexDirection: "row", alignItems: "center", gap: ds.spacing[2] },
   title: { flex: 1, ...ds.textStyles.title, color: ds.colors.text.primary },
-  summary: { flexDirection: "row", alignItems: "center", gap: ds.spacing[3] },
-  photo: { width: PHOTO, height: PHOTO, borderRadius: ds.radii.md, overflow: "hidden" },
-  /* Resumen y Pago con borde border/default (Figma), no border/subtle. */
-  outlined: { borderColor: ds.colors.border.default },
-  copy: { flex: 1, minWidth: 0, gap: ds.spacing[1], alignItems: "flex-start" },
   block: { gap: ds.spacing[2] },
   full: { alignSelf: "stretch" },
   label: { ...ds.textStyles.label, color: ds.colors.text.secondary },

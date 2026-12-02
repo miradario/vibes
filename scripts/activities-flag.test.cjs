@@ -55,14 +55,14 @@ test('events and classes render independent screens without a shared selector', 
   assert.match(app, /activities\.visible \? \([\s\S]*?name="ClassesTab" component=\{ClassesTab\}/);
 });
 
-test('P4: ClassesTab is ClassesHub (title as Mis reservas / Explorar selector)', () => {
+test('P4: ClassesTab is ClassesHub (title as Mis actividades / Explorar selector)', () => {
   assert.equal(loadActivities().ClassesTab().type, 'ClassesHub');
   const hub = fs.readFileSync('screens/ClassesHub.tsx', 'utf8');
   // Explorar: Clases / Sesiones selector from the flags (none with a single flag), P4.4 / P4.13.
   assert.match(hub, /activitiesSwitcherOptions\(flags\.kinds\)/);
   assert.match(hub, /<LearningExplore embedded hideMineLink range=\{range\} switcher=\{switcher\} \/>/);
   assert.match(hub, /<ProfessionalsExplore switcher=\{switcher\} \/>/);
-  // `section: "mine"` (Home, checkout return, SessionDetail back) opens Mis reservas and clears the param.
+  // `section: "mine"` (Home, checkout return, SessionDetail back) opens Mis actividades and clears the param.
   assert.match(hub, /opensReservations\(params\)/);
   assert.match(hub, /setView\("mine"\)/);
   assert.match(hub, /setParams\(\{ section: undefined \}\)/);
@@ -93,7 +93,7 @@ test('P4 Explorar hides Lugares, path cards and Mis clases; Crear clase stays in
 });
 
 
-test('Mis reservas, history and session detail routes', () => {
+test('Mis actividades, history and session detail routes', () => {
   const reservations = fs.readFileSync('components/activities/MyReservations.tsx', 'utf8');
   assert.match(reservations, /label: "Ver historial"/);
   assert.doesNotMatch(reservations, /LearningMine/);

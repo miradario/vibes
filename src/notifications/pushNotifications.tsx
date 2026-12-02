@@ -514,7 +514,7 @@ export const PushNotificationsBootstrap = ({
             : null;
 
         refreshCommunityFromPush(queryClient, data);
-        // Session invitations/changes: refresh "Mis reservas", Home and the session detail.
+        // Session invitations/changes: refresh "Mis actividades", Home and the session detail.
         if (isSessionPush(data)) void queryClient.invalidateQueries({ queryKey: ["sessions"] });
         if (data?.type === "new_match" && typeof data.otherUserId === "string") {
           void dismissSupersededConnectionRequests(data.otherUserId);
