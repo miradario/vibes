@@ -13,7 +13,7 @@ export function activitiesTabVisible({ clases, sesiones }: ActivitiesFlags): boo
   return clases || sesiones;
 }
 
-/** Kinds offered in the tab and in Mis reservas, in display order. */
+/** Kinds offered in the tab and in Mis actividades, in display order. */
 export function activitiesKinds({ clases, sesiones }: ActivitiesFlags): ActivitiesKind[] {
   return [...(clases ? ["classes" as const] : []), ...(sesiones ? ["sessions" as const] : [])];
 }
@@ -24,7 +24,7 @@ export function activitiesSwitcherOptions(kinds: ActivitiesKind[]): { key: Activ
   return kinds.length > 1 ? kinds.map((key) => ({ key, label: KIND_LABELS[key] })) : [];
 }
 
-/** `section: "mine"` (Home, SessionDetail) opens the Mis reservas sheet. */
+/** `section: "mine"` (Home, SessionDetail) opens the Mis actividades sheet. */
 export function opensReservations(params: unknown): boolean {
   return !!params && typeof params === "object" && (params as { section?: unknown }).section === "mine";
 }

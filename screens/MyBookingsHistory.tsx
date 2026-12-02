@@ -9,7 +9,7 @@ import { useMyBookings } from "../src/activities/myBookingsQueries";
 import { fullDayTitle, groupByDay, pastBookings } from "../src/activities/myBookings";
 import * as ds from "../src/theme/tokens";
 
-/** Historial de Mis reservas (P4.3 "Ver historial"): reservas pasadas, de la más reciente a la más vieja. */
+/** Historial de Mis actividades (P4.3 "Ver historial"): reservas pasadas, de la más reciente a la más vieja. */
 export default function MyBookingsHistory() {
   const navigation = useNavigation<any>();
   const { bookings, isLoading } = useMyBookings();

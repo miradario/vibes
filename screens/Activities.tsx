@@ -14,7 +14,7 @@ import { teacherManagementInApp } from "../src/featureFlags/activities";
 
 /**
  * Tab "Clases" / "Sesiones" / "Actividades" (según los flags `clases` y `sesiones`), Prototipo 4:
- * el título es el selector Mis reservas / Explorar (ver ClassesHub).
+ * el título es el selector Mis actividades / Explorar (ver ClassesHub).
  */
 export function ClassesTab() {
   return <ClassesHub />;

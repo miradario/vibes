@@ -21,7 +21,7 @@ const plain=v=>JSON.parse(JSON.stringify(v));
 const NOW=Date.parse('2026-11-17T12:00:00Z');
 const session=(o={})=>({id:'b1',status:'confirmed',title:'Sesión',starts_at:'2026-11-20T13:00:00Z',ends_at:'2026-11-20T14:00:00Z',organizer_id:'org',organizer_name:'Ana',location:null,outside_availability:false,order_id:null,amount:null,payment_status:null,...o});
 
-test('tab switcher only with both kinds; section mine opens Mis reservas',()=>{
+test('tab switcher only with both kinds; section mine opens Mis actividades',()=>{
  assert.deepEqual(plain(acts.activitiesSwitcherOptions(['classes','sessions'])),[{key:'classes',label:'Clases'},{key:'sessions',label:'Sesiones'}]);
  assert.deepEqual(plain(acts.activitiesSwitcherOptions(['sessions'])),[]);
  assert.deepEqual(plain(acts.activitiesSwitcherOptions([])),[]);
@@ -371,7 +371,7 @@ test('checkout processing store: poll only after a recent return, cap at 2 minut
   ret.resetCheckoutReturnState();
 });
 
-test('checkout success navigates to Mis reservas, swallows the session deep link and caps the poll',()=>{
+test('checkout success navigates to Mis actividades, swallows the session deep link and caps the poll',()=>{
   const queries=fs.readFileSync('src/sessions/sessionsQueries.ts','utf8');
   assert.match(queries,/nav\.navigate\("Tab", \{ screen: "ClassesTab", params: \{ section: "mine" \} \}/);
   assert.match(queries,/markCheckoutProcessing/);
@@ -394,7 +394,7 @@ test('checkout success navigates to Mis reservas, swallows the session deep link
   assert.match(card,/useOrganizerProfilePhoto/);
   assert.match(card,/componentSize\.facilitatorPhoto/);
   assert.match(card,/<Avatar uri=\{photo\.data\}/);
-  // P4: Mis reservas vive en ClassesHub (título como selector); las sesiones abren SessionSheet (P4.15).
+  // P4: Mis actividades vive en ClassesHub (título como selector); las sesiones abren SessionSheet (P4.15).
   const hub=fs.readFileSync('screens/ClassesHub.tsx','utf8');
   assert.match(hub,/setSheetId\(booking\.target\.id\)/);
   assert.match(hub,/RefreshControl/);
@@ -402,15 +402,17 @@ test('checkout success navigates to Mis reservas, swallows the session deep link
   assert.match(detail,/fromReservations = params\?\.from === "reservations"/);
   assert.match(detail,/beforeRemove/);
   assert.match(detail,/action\.type !== "GO_BACK"/);
-  assert.match(detail,/!readOnly && !fromReservations \? <Button secondary label="Ver mis reservas"/);
+  assert.match(detail,/!readOnly && !fromReservations \? <Button secondary label="Ver mis actividades"/);
   assert.match(detail,/checkout.isError \? <Text accessibilityRole="alert" style=\{\[ui.body, s.errorText\]\}/);
   assert.match(detail,/errorText: \{ color: ds.colors.action.destructive \}/);
   assert.match(detail,/nav\.navigate\("Tab", \{ screen: "ClassesTab", params: \{ section: "mine" \} \}\)/);
   assert.doesNotMatch(detail,/headerLeading/);
   assert.doesNotMatch(detail,/SessionHeaderPhoto/);
   assert.match(detail,/useOrganizerProfilePhoto\(session.organizer_id\)/);
-  assert.match(detail,/<Avatar uri=\{photo.data\} size=\{ds.componentSize.facilitatorPhoto\}/);
-  assert.match(detail,/s.summary/);
+  assert.match(detail,/<SessionSummary session=\{session\} photoUrl=\{photo.data\}/);
+  const summary = fs.readFileSync('components/sessions/SessionSummary.tsx', 'utf8');
+  assert.match(summary,/aspectRatio: ds.componentSize.sessionDetailPhotoRatio/);
+  assert.match(summary,/<Avatar uri=\{photoUrl\}/);
   assert.doesNotMatch(detail,/<Text accessibilityRole="header" style=\{ui.title\}>\{session.title\}/);
   assert.match(detail,/if \(input.action === "cancel"\)/);
   assert.match(detail,/openMine\(\)/);

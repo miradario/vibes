@@ -3,7 +3,7 @@ import { Linking, StyleSheet, View } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "../components/Typography";
-import Avatar from "../components/Avatar";
+import SessionSummary, { SessionTotal } from "../components/sessions/SessionSummary";
 import AnimatedSheetModal from "../components/AnimatedSheetModal";
 import { Button, Chips, Empty, Page, ui } from "../components/learning/LearningUI";
 import { cardStyles, bannerStyles } from "../components/ui/surfaceStyles";
@@ -12,7 +12,7 @@ import { useSesionesEnabled } from "../src/featureFlags/useSesionesEnabled";
 import { useAuthSession } from "../src/auth/auth.queries";
 import {
   canCancelSession, isCheckoutProcessing, formatCountdown, formatMoney, holdSecondsLeft, NO_REFUND_NOTE, PAYMENT_METHOD_LABELS,
-  sessionAwaiting, sessionError, sessionPayment, sessionStatusLabel, sessionTime, sessionWhen, switchablePaymentMethods,
+  sessionAwaiting, sessionError, sessionPayment, sessionTime, sessionWhen, switchablePaymentMethods,
   whatsappLink, type SessionPaymentMethod, type StudentSession,
 } from "../src/sessions/sessions";
 import { useCheckoutProcessing, useOrganizerContact, useOrganizerProfilePhoto, useSessionCheckout, useSessionMutation, useStudentSessions } from "../src/sessions/sessionsQueries";
@@ -33,7 +33,7 @@ export default function SessionDetailScreen() {
   const query = useStudentSessions();
   const session = query.data?.sessions.find((item) => item.id === id);
   const title = session?.title?.trim() || "Sesión";
-  // From Mis reservas, header / gesture / hardware back reopen the sheet (ClassesTab, section "mine").
+  // From Mis actividades, header / gesture / hardware back reopen the sheet (ClassesTab, section "mine").
   // Leave NAVIGATE alone so checkout return and other pushes are unchanged.
   useEffect(() => {
     if (!fromReservations) return undefined;
@@ -113,7 +113,7 @@ function SessionBody({ session, respondSupported, checkoutOrder, readOnly, fromR
     setNotice("");
     void mutation.mutateAsync(input).then(() => {
       if (input.action === "cancel") {
-        // Mis reservas opens another native modal: wait until this one is dismissed.
+        // Mis actividades opens another native modal: wait until this one is dismissed.
         openReservationsAfterClose.current = true;
         return;
       }
@@ -122,15 +122,7 @@ function SessionBody({ session, respondSupported, checkoutOrder, readOnly, fromR
   };
   return (
     <>
-      <View style={[cardStyles.base, cardStyles.padding, s.summary]}>
-        <Avatar uri={photo.data} size={ds.componentSize.facilitatorPhoto} shape="rounded" borderRadius={ds.radii.md} style={s.photo} />
-        <View style={s.copy}>
-          <Text style={ui.body}>{session.organizer_name}</Text>
-          <Text style={ui.muted}>{sessionWhen(session)}</Text>
-          {session.location ? <Text style={ui.muted}>{session.location}</Text> : null}
-          <View style={[s.pill, session.status === "pending" ? s.pillPending : null]}><Text style={s.pillText}>{sessionStatusLabel(session)}</Text></View>
-        </View>
-      </View>
+      <SessionSummary session={session} photoUrl={photo.data} />
 
       {!readOnly && awaiting === "student" && cancellable ? (
         <View style={[bannerStyles.base, bannerStyles.warning, s.block]}>
@@ -154,8 +146,8 @@ function SessionBody({ session, respondSupported, checkoutOrder, readOnly, fromR
         </View>
       ) : null}
 
-      <View style={[cardStyles.base, cardStyles.padding, s.block]}>
-        <Text style={s.label}>Pago</Text>
+      <View style={[payment.kind === "pay" || payment.kind === "hold" ? cardStyles.accent : cardStyles.base, cardStyles.padding, s.block]}>
+        {payment.kind !== "pay" && payment.kind !== "hold" ? <Text style={s.label}>Pago</Text> : null}
         {processingPayment ? <Text accessibilityLiveRegion="polite" style={ui.body}>{CHECKOUT_PROCESSING_DETAIL}</Text> : null}
         {!readOnly && !processingPayment && checkoutProgress.showRetryWarning ? <Text accessibilityLiveRegion="polite" style={ui.body}>{CHECKOUT_RETRY_WARNING}</Text> : null}
         {payment.kind === "coordinate" ? <Text style={ui.body}>A coordinar con el facilitador.</Text> : null}
@@ -167,7 +159,6 @@ function SessionBody({ session, respondSupported, checkoutOrder, readOnly, fromR
         </> : null}
         {payment.kind === "paid" ? <>
           <Text style={ui.body}>{formatMoney(payment.amount, payment.currency)} · Pago acreditado.</Text>
-          <Text style={ui.muted}>{NO_REFUND_NOTE}</Text>
         </> : null}
         {payment.kind === "offline" ? <>
           <Text style={ui.body}>Total: {formatMoney(payment.amount, payment.currency)} · {PAYMENT_METHOD_LABELS[payment.method]}</Text>
@@ -177,17 +168,15 @@ function SessionBody({ session, respondSupported, checkoutOrder, readOnly, fromR
         {payment.kind === "offline_paid" ? <Text style={ui.body}>{formatMoney(payment.amount, payment.currency)} · {PAYMENT_METHOD_LABELS[payment.method]} · Pago registrado por el facilitador.</Text> : null}
         {payment.kind === "late" ? <Text style={ui.body}>Pagaste {formatMoney(payment.amount, payment.currency)}, pero la reserva ya no estaba vigente. Escribile a {session.organizer_name} para resolverlo.</Text> : null}
         {payment.kind === "hold" ? <>
-          <Text style={ui.body}>Total: {formatMoney(payment.amount, payment.currency)}</Text>
-          {!readOnly ? <Button label={processingPayment ? "Procesando pago…" : "Pagar con Mercado Pago"} disabled={busy || processingPayment || holdLeft <= 0}
+          <SessionTotal value={formatMoney(payment.amount, payment.currency)} />
+          {!readOnly ? <Button primary label={processingPayment ? "Procesando pago…" : "Pagar con Mercado Pago"} disabled={busy || processingPayment || holdLeft <= 0}
             onPress={() => void checkout.mutateAsync({ orderId: payment.orderId, bookingId: session.id }).catch(() => {})} /> : null}
-          <Text style={ui.muted}>El pago va directo a la cuenta de {session.organizer_name}. Cuando se acredite, la sesión se confirma sola. {NO_REFUND_NOTE}</Text>
         </> : null}
         {payment.kind === "refunded" ? <Text style={ui.body}>{formatMoney(payment.amount, payment.currency)} · Pago reintegrado.</Text> : null}
         {payment.kind === "pay" ? <>
-          <Text style={ui.body}>Total: {formatMoney(payment.amount, payment.currency)}</Text>
-          {!readOnly ? <Button label={processingPayment ? "Procesando pago…" : "Pagar"} disabled={busy || processingPayment}
+          <SessionTotal value={formatMoney(payment.amount, payment.currency)} />
+          {!readOnly ? <Button primary label={processingPayment ? "Procesando pago…" : "Pagar con Mercado Pago"} disabled={busy || processingPayment}
             onPress={() => void checkout.mutateAsync({ orderId: payment.orderId, bookingId: session.id }).catch(() => {})} /> : null}
-          <Text style={ui.muted}>El pago se hace con Mercado Pago en una ventana segura y va directo a la cuenta de {session.organizer_name}. Cuando lo acrediten, lo vas a ver acá. {NO_REFUND_NOTE}</Text>
         </> : null}
         {!readOnly && !processingPayment && switchable.length ? <>
           <Text style={s.label}>Forma de pago</Text>
@@ -198,10 +187,10 @@ function SessionBody({ session, respondSupported, checkoutOrder, readOnly, fromR
       </View>
 
       {!readOnly && whatsapp ? <Button secondary label="Escribir por WhatsApp" onPress={() => void Linking.openURL(whatsapp).catch(() => {})} /> : null}
-      {!readOnly && cancellable && awaiting !== "student" ? <Button secondary label={payment.kind === "hold" ? "Cancelar reserva" : "Cancelar sesión"} disabled={busy} onPress={() => setPending("cancel")} /> : null}
+      {!readOnly && cancellable && awaiting !== "student" ? <Button link label={payment.kind === "hold" ? "Cancelar reserva" : "Cancelar sesión"} disabled={busy} onPress={() => setPending("cancel")} /> : null}
       {!readOnly && notice ? <Text accessibilityLiveRegion="polite" style={ui.body}>{notice}</Text> : null}
       {!readOnly && mutation.isError ? <Text accessibilityRole="alert" style={ui.body}>{sessionError(mutation.error)}</Text> : null}
-      {!readOnly && !fromReservations ? <Button secondary label="Ver mis reservas" onPress={() => nav.navigate("Tab", { screen: "ClassesTab", params: { section: "mine" } })} /> : null}
+      {!readOnly && !fromReservations ? <Button secondary label="Ver mis actividades" onPress={() => nav.navigate("Tab", { screen: "ClassesTab", params: { section: "mine" } })} /> : null}
 
       <AnimatedSheetModal visible={!readOnly && pending !== null} onClose={() => { if (!mutation.isPending) setPending(null); }}
         onClosed={() => {
@@ -222,12 +211,7 @@ function SessionBody({ session, respondSupported, checkoutOrder, readOnly, fromR
 
 const s = StyleSheet.create({
   block: { gap: ds.spacing[2] },
-  summary: { flexDirection: "row", alignItems: "center", gap: ds.spacing[3] },
   photo: { width: ds.componentSize.facilitatorPhoto, height: ds.componentSize.facilitatorPhoto, borderRadius: ds.radii.md, overflow: "hidden" },
-  copy: { flex: 1, minWidth: 0, gap: ds.spacing[1] },
   errorText: { color: ds.colors.action.destructive },
   label: { ...ds.textStyles.label, color: ds.colors.text.secondary },
-  pill: { alignSelf: "flex-start", paddingHorizontal: ds.spacing[2], paddingVertical: ds.spacing[1], borderRadius: ds.radii.pill, backgroundColor: ds.colors.feedback.infoBg },
-  pillPending: { backgroundColor: ds.colors.bg.selected },
-  pillText: { ...ds.textStyles.caption, color: ds.colors.text.primary },
 });

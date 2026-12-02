@@ -31,7 +31,7 @@ export function upcomingStudioBookings(bookings:StudioBooking[],now=Date.now()) 
     .sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
 }
 /** Historial de clases: confirmadas que ya terminaron y canceladas, de la más reciente a la más antigua.
- * Las reservas próximas quedan en Mis reservas. Una espera que venció sin confirmarse no entra: el alumno no tomó la clase. */
+ * Las reservas próximas quedan en Mis actividades. Una espera que venció sin confirmarse no entra: el alumno no tomó la clase. */
 export function pastStudioBookings(bookings:StudioBooking[],now=Date.now()) {
   return bookings
     .filter((item)=>item.status==="cancelled" || (item.status==="confirmed" && Date.parse(item.ends_at)<=now))

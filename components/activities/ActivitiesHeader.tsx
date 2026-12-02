@@ -21,14 +21,14 @@ type Props = {
   right?: React.ReactNode;
 };
 
-const TITLES: Record<ActivitiesView, string> = { mine: "Mis reservas", explore: "Explorar" };
+const TITLES: Record<ActivitiesView, string> = { mine: "Mis actividades", explore: "Explorar" };
 /* Distancia entre el título y el menú (Figma P4.2: menú en top 116, header termina en 108). */
 const MENU_GAP = ds.spacing[2];
 /* Punto de "requiere acción" (Figma P4 · dot pendiente: 10). */
 const DOT = 10;
 
 /**
- * Cabecera de Actividades (Prototipo 4): el título grande es el selector ("Mis reservas ⌄" /
+ * Cabecera de Actividades (Prototipo 4): el título grande es el selector ("Mis actividades ⌄" /
  * "Explorar ⌄") y abre un menú chico con las dos vistas, sobre un scrim. Sin pestañas internas.
  */
 export default function ActivitiesHeader({ view, pending = false, mineSubtitle, exploreSubtitle, onChange, right }: Props) {
@@ -72,7 +72,7 @@ export default function ActivitiesHeader({ view, pending = false, mineSubtitle, 
         ref={anchor}
         accessibilityRole="button"
         accessibilityLabel={`${TITLES[view]}. Cambiar de vista`}
-        accessibilityHint="Abre el menú con Mis reservas y Explorar"
+        accessibilityHint="Abre el menú con Mis actividades y Explorar"
         accessibilityState={{ expanded: !!menu }}
         activeOpacity={ds.opacity.pressed}
         onPress={open}

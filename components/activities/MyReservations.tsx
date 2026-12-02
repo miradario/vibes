@@ -35,7 +35,7 @@ type Props = {
   onHistory: () => void;
 };
 
-/** Contenido de Mis reservas (P4.1, P4.3, P4.8–P4.12, P4.14): lista o calendario, y sus vacíos. */
+/** Contenido de Mis actividades (P4.1, P4.3, P4.8–P4.12, P4.14): lista o calendario, y sus vacíos. */
 export default function MyReservations(props: Props) {
   const { bookings, everBooked, isLoading, mineView, now } = props;
   if (isLoading && !bookings.length) {

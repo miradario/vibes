@@ -37,7 +37,7 @@ export function LegacyLearningStudentScreen() {
     <View style={s.summary}><Text style={s.summaryTitle}>Tu próxima práctica</Text><Text style={s.body}>{upcoming[0]?.title ?? "Elegí una clase para empezar"}</Text>
       {upcoming[0] ? <Text style={s.meta}>{new Date(upcoming[0].startsAt).toLocaleString("es-AR",{timeZone:upcoming[0].timezone,weekday:"long",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})} · {statusLabels[upcoming[0].status]}</Text> : null}
     </View>
-    <Chips value={tab} onChange={setTab} options={[{value:"agenda",label:"Agenda"},{value:"reservations",label:"Mis reservas"},{value:"history",label:"Historial"}]} />
+    <Chips value={tab} onChange={setTab} options={[{value:"agenda",label:"Agenda"},{value:"reservations",label:"Mis actividades"},{value:"history",label:"Historial"}]} />
     {requests.isLoading ? <SkeletonGroup label="Cargando tus solicitudes"><CardRowSkeleton chevron lines={[{ text: "subtitle", width: "70%" }, { text: "bodySmall", width: "40%" }, { text: "bodySmall", width: "55%" }]} pill /></SkeletonGroup> : null}
     {requests.isError ? <View style={s.notice}><Text style={s.meta}>No pudimos actualizar tus solicitudes.</Text><Button secondary label="Reintentar" onPress={() => void requests.refetch()} /></View> : null}
     {tab === "agenda" && days.length ? <Chips value={selectedDay} onChange={setDay} options={days.map(value => ({value,label:new Date(value+"T12:00:00").toLocaleDateString("es-AR",{weekday:"short",day:"numeric",month:"short"})}))} /> : null}

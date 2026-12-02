@@ -30,7 +30,7 @@ function useFacilitatorPhotos(ids: string[]) {
 /**
  * Reservas del alumno para Actividades (P4): clases de portal_student (flag `clases`), la
  * agenda legacy (inscripciones + solicitudes) y sesiones (flag `sesiones`). `everBooked` = tuvo
- * alguna clase o sesión, aunque se haya cancelado; decide si abre en Mis reservas o en Explorar.
+ * alguna clase o sesión, aunque se haya cancelado; decide si abre en Mis actividades o en Explorar.
  */
 export function useMyBookings() {
   const learning = useLearningData();
@@ -59,7 +59,7 @@ const DEFAULT_PREFS: ActivitiesPrefs = { mineView: "list", calendarMode: "month"
 const prefsKey = (userId: string) => `activities:prefs:${userId}`;
 
 /**
- * Preferencias por usuario (P4): última vista de Mis reservas (lista/calendario), Mes/Semana y
+ * Preferencias por usuario (P4): última vista de Mis actividades (lista/calendario), Mes/Semana y
  * "reservó alguna vez" (una vez true queda fijo, para no saltar de vista mientras carga).
  * `ready` = ya se leyó AsyncStorage.
  */

@@ -46,7 +46,7 @@ export default function StudioStudentScreen() {
     {mutation.isError ? <Text accessibilityRole="alert" style={ui.body}>{studioStudentError(mutation.error)}</Text> : null}
     {data ? <>
       <View style={ui.notice}><Text style={ui.title}>{studioCreditBalance(data.orders)} créditos disponibles</Text><Text style={ui.muted}>Cada pack pertenece a su estudio y conserva su vencimiento.</Text></View>
-      <Chips value={tab} onChange={setTab} options={[{value:"agenda",label:"Reservar"},{value:"bookings",label:"Mis reservas"},{value:"history",label:"Historial"},{value:"packs",label:"Mis packs"},{value:"routines",label:"Rutinas"},{value:"contact",label:"Avisos"}]} />
+      <Chips value={tab} onChange={setTab} options={[{value:"agenda",label:"Reservar"},{value:"bookings",label:"Mis actividades"},{value:"history",label:"Historial"},{value:"packs",label:"Mis packs"},{value:"routines",label:"Rutinas"},{value:"contact",label:"Avisos"}]} />
       {tab==="agenda" ? <>
         <Chips value={organizer} onChange={setOrganizer} options={[{value:"",label:"Todos los estudios"},...organizers.map(([value,name])=>({value,label:name}))]} />
         {days.length ? <Chips value={activeDay??""} onChange={setDate} options={days.map(value=>({value,label:new Date(value+"T12:00:00").toLocaleDateString("es-AR",{weekday:"short",day:"numeric",month:"short"})}))} /> : null}

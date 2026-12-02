@@ -87,7 +87,7 @@ export function NextUpCard({ booking, onOpen, onDirections, now }: { booking: My
   );
 }
 
-/** Banner warning (DS §5.21) de Mis reservas: algo para confirmar o pagar. */
+/** Banner warning (DS §5.21) de Mis actividades: algo para confirmar o pagar. */
 export function ActionBanner({ text }: { text: string }) {
   return (
     <View style={[bannerStyles.base, bannerStyles.warning, styles.banner]} accessibilityRole="alert">

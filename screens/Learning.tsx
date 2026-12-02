@@ -141,12 +141,12 @@ export function LearningExplore({ embedded = false, range, hideMineLink = false,
   /**
    * Actividades P4.4: selector Clases / Sesiones. Con `switcher` Explorar usa el layout del
    * Prototipo 4: búsqueda + Filtros, selector y prácticas; "Esta semana · Ver todo" y "Más clases".
-   * Mis clases, Lugares y las cards de caminos no se muestran (las reservas viven en Mis reservas).
+   * Mis clases, Lugares y las cards de caminos no se muestran (las reservas viven en Mis actividades).
    */
   switcher?: React.ReactNode;
   /** Rango de fechas inicial (Actividades P4: "Buscar actividades para ese día" / "de esta semana"). */
   range?: { from: string; to: string } | null;
-  /** En Actividades, Mis reservas vive en el menú del título: sin el link "Mi agenda y reservas". */
+  /** En Actividades, Mis actividades vive en el menú del título: sin el link "Mi agenda y reservas". */
   hideMineLink?: boolean;
 }) {
   const [communities, setCommunities] = useCommunityFilter();
@@ -274,7 +274,7 @@ export function LearningExplore({ embedded = false, range, hideMineLink = false,
               <DiscoverPathCards selected={communities} onToggle={value=>setCommunities(previous=>previous.includes(value)?previous.filter(item=>item!==value):[...previous,value])} onClear={()=>setCommunities([])} />
               <Chips value={specialty} onChange={setSpecialty} options={[{value:"",label:"Todas las prácticas"},...specs.map(value=>({value,label:value}))]} />
               {tab === "activity" ? <>
-                {/* Inside the Actividades tab, "Mis reservas" already lists the agenda. */}
+                {/* Inside the Actividades tab, "Mis actividades" already lists the agenda. */}
                 {embedded || hideMineLink ? null : <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ver mi agenda y reservas" onPress={() => nav.navigate("LearningMine")} style={explore.mineLink}><Text style={explore.actionLabel}>Mi agenda y reservas</Text><Icon name="chevron-forward" size={ds.iconSize.md} color={ds.colors.icon.default} /></TouchableOpacity>}
                 {myClasses.length + myRequestedClasses.length + myRequestedActivities.length > 0 ? <>
                 <Text accessibilityRole="header" style={explore.sectionTitle}>Mis clases</Text>

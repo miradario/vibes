@@ -109,6 +109,7 @@ export function Button({
   onPress,
   disabled = false,
   secondary = false,
+  primary = false,
   link = false,
   action = false,
 }: {
@@ -116,12 +117,14 @@ export function Button({
   onPress: () => void;
   disabled?: boolean;
   secondary?: boolean;
+  /** Primario oscuro del DS, con texto claro. */
+  primary?: boolean;
   /** Link dentro de texto corrido: subrayado, sin fondo ni borde (`buttonVariant.link`). */
   link?: boolean;
   /** Acción de texto suelta: negrita sin subrayado (`buttonVariant.action`, Layla 1/12). */
   action?: boolean;
 }) {
-  const variant = action ? "action" : link ? "link" : secondary ? "secondary" : "accent";
+  const variant = action ? "action" : link ? "link" : secondary ? "secondary" : primary ? "primary" : "accent";
   const size = action || link ? "sm" : "lg";
   return (
     <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled }} onPress={onPress} disabled={disabled} activeOpacity={ds.opacity.pressed}

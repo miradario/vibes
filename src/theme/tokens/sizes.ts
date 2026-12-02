@@ -21,8 +21,10 @@ export const componentSize = {
   cardThumb: 76,
   /** Foto del facilitador en cards y sheet de sesiones (Actividades P4.13 / P4.14 / P4.15, 1/12): 64, radio `radii.md`. */
   facilitatorPhoto: 64,
+  /** Foto panorámica del detalle de sesión: proporción 2:1 para mostrar más altura. */
+  sessionDetailPhotoRatio: 2,
   /**
-   * Título grande de Actividades ("Mis reservas ⌄" / "Explorar ⌄", `text/display` 34): tamaño mínimo
+   * Título grande de Actividades ("Mis actividades ⌄" / "Explorar ⌄", `text/display` 34): tamaño mínimo
    * legible al que se achica en pantallas angostas antes de cortar (Layla 1/12).
    */
   displayTitleMin: 28,

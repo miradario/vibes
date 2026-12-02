@@ -149,7 +149,7 @@ function dismissCheckoutBrowser() {
   try { WebBrowser.dismissAuthSession(); } catch { /* already closed, or no session on this platform */ }
 }
 
-/** Opens the Mercado Pago web checkout. On a successful return, closes the browser, opens Mis reservas
+/** Opens the Mercado Pago web checkout. On a successful return, closes the browser, opens Mis actividades
  * and marks the order as processing until the webhook confirms or CHECKOUT_POLL_MAX_MS elapses. */
 export function useSessionCheckout() {
   const queryClient = useQueryClient();
@@ -182,7 +182,7 @@ export function useSessionCheckout() {
       if (result.outcome !== "paid") return;
       extendCheckoutReturnIgnore();
       markCheckoutProcessing(result.orderId, result.bookingId);
-      // ClassesTab is the Activities tab (label follows the clases/sesiones flags). `section: "mine"` opens Mis reservas.
+      // ClassesTab is the Activities tab (label follows the clases/sesiones flags). `section: "mine"` opens Mis actividades.
       nav.navigate("Tab", { screen: "ClassesTab", params: { section: "mine" } });
     },
     onError: () => {
