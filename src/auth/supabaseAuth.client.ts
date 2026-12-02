@@ -1,7 +1,7 @@
 import type { Session } from "@supabase/supabase-js";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
-import { Platform } from "react-native";
+import { Platform, TurboModuleRegistry } from "react-native";
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Crypto from "expo-crypto";
 import { supabase } from "../lib/supabase";
@@ -147,6 +147,12 @@ const getNativeGoogleSignin = (): GoogleSigninModule | null => {
   if (!GOOGLE_WEB_CLIENT_ID) return null;
   if (Platform.OS === "ios" && !GOOGLE_IOS_CLIENT_ID) return null;
   if (googleSigninModule === undefined) {
+    // The SDK calls getEnforcing during import. Check first so binaries without
+    // Google Sign-In can use browser OAuth without an SDK evaluation error.
+    if (!TurboModuleRegistry.get("RNGoogleSignin")) {
+      googleSigninModule = null;
+      return null;
+    }
     try {
       googleSigninModule = require("@react-native-google-signin/google-signin");
     } catch (error) {
