@@ -118,4 +118,13 @@ test('NextUpCard shows facilitator photo or initial, and the facilitator name un
   assert.match(next, /numberOfLines=\{1\}>\{lead\}/);
   assert.match(next, /<ThumbImage uri=\{booking\.imageUrl\}/);
   assert.doesNotMatch(next, /calendar-outline/);
+  assert.doesNotMatch(next, />Cómo llegar</);
+  assert.match(next, /accessibilityLabel=\{`Cómo llegar a \$\{location\}`\}/);
+  assert.match(next, /location-outline/);
+  assert.match(src, /textDecorationLine: "underline"/);
+  assert.match(src, /directionsLabel[\s\S]*colors\.text\.accent/);
+  assert.match(src, /minHeight: ds\.touchTarget/);
+  assert.match(next, /opacity\.pressed/);
+  assert.match(next, /buttonStyle\("secondary", "sm"\)/);
+  assert.equal((next.match(/Ver detalle/g) || []).length, 2);
 });

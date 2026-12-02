@@ -55,6 +55,7 @@ export function NextUpCard({ booking, onOpen, onDirections, now }: { booking: My
   const session = booking.kind === "session";
   const lead = session ? bookingDetailParts(booking).lead : "";
   const thumbSize = ds.componentSize.cardThumb;
+  const location = [booking.place, booking.address].filter(Boolean).join(", ");
   return (
     <View style={styles.nextCard}>
       <View style={styles.nextRow}>
@@ -70,20 +71,18 @@ export function NextUpCard({ booking, onOpen, onDirections, now }: { booking: My
           <Text style={styles.nextTitle} numberOfLines={2}>{booking.title}</Text>
           <Text style={styles.nextWhen}>{nextUpWhen(booking, now)}</Text>
           {lead ? <Text style={styles.detailLine} numberOfLines={1}>{lead}</Text> : null}
-          {booking.place ? <Text style={styles.detail} numberOfLines={1}>{booking.place}</Text> : null}
-          {booking.address ? <Text style={styles.detail} numberOfLines={2}>{booking.address}</Text> : null}
+          {onDirections && location ? (
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Cómo llegar a ${location}`} activeOpacity={ds.opacity.pressed} onPress={onDirections} style={styles.directions}>
+              <Icon name="location-outline" size={ds.iconSize.md} color={ds.colors.icon.accent} />
+              <Text style={styles.directionsLabel} numberOfLines={2}>{location}</Text>
+              <Icon name="chevron-forward" size={ds.iconSize.md} color={ds.colors.icon.accent} />
+            </TouchableOpacity>
+          ) : null}
         </View>
       </View>
-      <View style={styles.nextActions}>
-        {onDirections ? (
-          <TouchableOpacity accessibilityRole="button" activeOpacity={ds.opacity.pressed} onPress={onDirections} style={[buttonStyle("ghost", "sm"), styles.nextAction]}>
-            <Text style={buttonLabel("sm", "ghost")}>Cómo llegar</Text>
-          </TouchableOpacity>
-        ) : null}
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Ver detalle de ${booking.title}`} activeOpacity={ds.opacity.pressed} onPress={onOpen} style={[buttonStyle("secondary", "sm"), styles.nextAction]}>
-          <Text style={buttonLabel("sm", "secondary")}>Ver detalle</Text>
-        </TouchableOpacity>
-      </View>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Ver detalle de ${booking.title}`} activeOpacity={ds.opacity.pressed} onPress={onOpen} style={buttonStyle("secondary", "sm")}>
+        <Text style={buttonLabel("sm", "secondary")}>Ver detalle</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -128,8 +127,8 @@ const styles = StyleSheet.create({
   relative: { ...ds.textStyles.caption, color: ds.colors.text.accent },
   nextTitle: { ...ds.textStyles.heading, color: ds.colors.text.primary },
   nextWhen: { ...ds.textStyles.bodySmall, color: ds.colors.text.primary },
-  nextActions: { flexDirection: "row", justifyContent: "flex-end", gap: ds.spacing[2] },
-  nextAction: { flex: 1 },
+  directions: { minHeight: ds.touchTarget, flexDirection: "row", alignItems: "center", gap: ds.spacing[2] },
+  directionsLabel: { flex: 1, minWidth: 0, ...ds.textStyles.bodySmall, color: ds.colors.text.accent, textDecorationLine: "underline" },
   banner: { flexDirection: "row", alignItems: "center", gap: ds.spacing[3] },
   bannerText: { flex: 1, ...ds.textStyles.bodySmall, color: ds.colors.text.primary },
   dayTitle: { ...ds.textStyles.label, color: ds.colors.text.secondary },
