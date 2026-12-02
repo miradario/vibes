@@ -3,11 +3,13 @@ import { ScrollView, StyleSheet, TouchableOpacity, View, useWindowDimensions } f
 import { Text } from "../Typography";
 import AnimatedSheetModal from "../AnimatedSheetModal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { buttonStyle } from "../ui/buttonStyles";
 import Icon from "../Icon";
-import { learningSchedulePreview } from "../../src/learning/schedule";
+import { buttonLabel, buttonStyle } from "../ui/buttonStyles";
+import { chipStyles } from "../ui/chipStyles";
+import { learningSchedulePreview, upcomingMeetingLabel } from "../../src/learning/schedule";
 import type { LearningSession } from "../../src/learning/types";
 import * as ds from "../../src/theme/tokens";
+
 export default function LearningSchedule({ sessions, timezone, teachers }: { sessions: LearningSession[]; timezone: string; teachers?: string }) {
   const [expanded, setExpanded] = useState(false);
   const [open, setOpen] = useState(false);
@@ -18,12 +20,26 @@ export default function LearningSchedule({ sessions, timezone, teachers }: { ses
   if (!ordered.length) return null;
   const visible = expanded ? ordered : preview;
   const time = (iso: string) => new Date(iso).toLocaleTimeString("es-AR", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hour12: false });
+  const highlightId = preview.find(session => Date.parse(session.starts_at) < now)?.id ?? nextId;
   return <>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ver programa y próximos encuentros" accessibilityState={{ expanded: open }} onPress={() => {setExpanded(false); setOpen(true);}} style={s.trigger}>
-      <Icon name="calendar-outline" size={ds.iconSize.md} color={ds.colors.icon.default} />
-      <Text style={[s.label,{flex:1}]}>Ver próximos encuentros</Text>
-      <Icon name="chevron-forward" size={ds.iconSize.md} color={ds.colors.icon.default} />
-    </TouchableOpacity>
+    <View style={s.section}>
+      <Text accessibilityRole="header" style={s.heading}>Próximos encuentros</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
+        {preview.map(session => {
+          const inProgress = Date.parse(session.starts_at) < now;
+          const highlight = session.id === highlightId;
+          const label = upcomingMeetingLabel(session.starts_at, timezone);
+          return <View key={session.id} accessible accessibilityLabel={inProgress ? `${label}, En curso` : label} style={[chipStyles.base, s.chip, highlight && chipStyles.selected]}>
+            <Text style={[chipStyles.label, highlight && chipStyles.labelSelected]}>{label}</Text>
+            {inProgress ? <View style={s.badge}><Text style={s.badgeText}>En curso</Text></View> : null}
+          </View>;
+        })}
+      </ScrollView>
+      {ordered.length > preview.length ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ver todos los encuentros" onPress={() => {setExpanded(false); setOpen(true);}} style={s.all}>
+        <Text style={s.allLabel}>Ver todos</Text>
+        <Icon name="chevron-forward" size={ds.iconSize.md} color={ds.colors.icon.accent} />
+      </TouchableOpacity> : null}
+    </View>
     <AnimatedSheetModal visible={open} onClose={() => setOpen(false)} sheetStyle={[s.sheet,{maxHeight:height-insets.top-ds.spacing[4],paddingBottom:Math.max(insets.bottom,ds.spacing[4])}]}>
     <View style={s.modalHeader}><Text accessibilityRole="header" style={[s.title,{flex:1}]}>Programa y encuentros</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Cerrar encuentros" onPress={() => setOpen(false)} style={s.close}><Icon name="close" size={ds.iconSize.lg} color={ds.colors.icon.default} /></TouchableOpacity></View>
     <ScrollView contentContainerStyle={s.block}>
@@ -45,7 +61,12 @@ export default function LearningSchedule({ sessions, timezone, teachers }: { ses
   </>;
 }
 const s = StyleSheet.create({
-  trigger: { ...buttonStyle("accent", "lg"), justifyContent: "flex-start" },
+  section: { gap: ds.spacing[2] },
+  heading: { ...ds.textStyles.subtitle, color: ds.colors.text.primary },
+  chips: { flexDirection: "row", alignItems: "center", gap: ds.spacing[2], paddingVertical: ds.spacing[1] },
+  chip: { flexShrink: 0 },
+  all: { ...buttonStyle("action", "sm"), alignSelf: "flex-start", justifyContent: "flex-start" },
+  allLabel: { ...buttonLabel("sm", "action"), color: ds.colors.text.accent },
   sheet: { backgroundColor: ds.colors.bg.surface, borderTopLeftRadius: ds.radii.xl, borderTopRightRadius: ds.radii.xl, padding: ds.spacing[4], gap: ds.spacing[3] },
   modalHeader: { flexDirection:"row", alignItems:"center", gap:ds.spacing[2] },
   close: { minWidth:44,minHeight:44,alignItems:"center",justifyContent:"center" },

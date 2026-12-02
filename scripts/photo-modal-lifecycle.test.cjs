@@ -27,7 +27,7 @@ function fixture(os, inline = false) {
   const code = ts.transpileModule(fs.readFileSync('components/AnimatedSheetModal.tsx', 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React },
   }).outputText;
-  vm.runInNewContext(code, { exports: api, require: name => name === 'react' ? react : name === 'react-native' ? native : { vibesTheme: { colors: {}, motion: { modal: {} } } } });
+  vm.runInNewContext(code, { exports: api, require: name => name === 'react' ? react : name === 'react-native' ? native : name === '../src/theme/tokens' ? { spacing: { 6: 24 } } : { vibesTheme: { colors: {}, motion: { modal: {} } } } });
   return {
     render(visible) { cursor = 0; const tree = api.default({ visible, inline, onClose() {}, onClosed() { closed++; } }); while (effects.length) effects.shift()(); return tree; },
     finish() { animations.shift()({ finished: true }); },

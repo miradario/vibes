@@ -157,11 +157,6 @@ function ChallengeCard({
           ) : null
         ) : null}
       </View>
-      <Icon
-        name="chevron-forward"
-        size={ds.iconSize.md}
-        color={vibesTheme.colors.secondaryText}
-      />
     </TouchableOpacity>
   );
 }
@@ -203,11 +198,6 @@ function HomeEventCard({ event }: { event: EventFeedItem }) {
           </Text>
         ) : null}
       </View>
-      <Icon
-        name="chevron-forward"
-        size={ds.iconSize.md}
-        color={vibesTheme.colors.secondaryText}
-      />
     </TouchableOpacity>
   );
 }
@@ -407,6 +397,7 @@ export default function HomeOverview({
 }
 const s = StyleSheet.create({
   sectionBlock: {
+    gap: ds.spacing[1],
     marginBottom: ds.spacing[6],
   },
   card: { ...cardStyles.base, padding: ds.spacing[4], marginBottom: ds.spacing[4] },
