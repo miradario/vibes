@@ -310,6 +310,8 @@ test('Home upcoming rows show the activity title above the facilitator name, wit
   assert.doesNotMatch(src,/Próxima clase/);
   assert.equal((src.match(/chevron-forward/g)||[]).length,1); // only the pending-payment/confirm alert
   assert.match(src,/ClassBookingDetail/);
+  assert.match(src,/section: "mine", sessionId: data.nextSession!.id/);
+  assert.doesNotMatch(src,/navigate\("SessionDetail"/);
   assert.match(src,/<Avatar uri=\{photo.data\}/);
   const classRow=src.slice(src.indexOf('function ClassActivityRow'), src.indexOf('const s = StyleSheet'));
   assert.doesNotMatch(classRow,/Avatar/);

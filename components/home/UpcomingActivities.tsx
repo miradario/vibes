@@ -51,7 +51,7 @@ export default function UpcomingActivities() {
         />
       ) : null}
       {data.nextSession ? (
-        <SessionActivityRow session={data.nextSession} onPress={() => nav.navigate("SessionDetail", { id: data.nextSession!.id })} />
+        <SessionActivityRow session={data.nextSession} onPress={() => nav.navigate("Tab", { screen: "ClassesTab", params: { section: "mine", sessionId: data.nextSession!.id } })} />
       ) : null}
     </View>
   );
