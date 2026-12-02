@@ -124,6 +124,9 @@ test('Mis reservas, history and session detail routes', () => {
 test('ThumbImage is the preloaded placeholder for Explorar and NextUp thumbs; chevron shares the title fontSize', () => {
   const thumb = fs.readFileSync('components/ui/ThumbImage.tsx', 'utf8');
   assert.match(thumb, /VIBES_LOGO/);
+  assert.match(thumb, /bg\.subtle/);
+  assert.match(thumb, /LOGO_SIDE = "58%"/);
+  assert.match(thumb, /sheetInOpacityDuration/);
   assert.match(thumb, /bg\.avatarInitials/);
   assert.match(thumb, /textStyles\.heading/);
   assert.match(thumb, /onError/);

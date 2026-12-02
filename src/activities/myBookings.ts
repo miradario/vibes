@@ -275,13 +275,13 @@ export function relativeStart(booking: MyBooking, now = Date.now()) {
   return `En ${days} días`;
 }
 /**
- * Detalle de una fila en dos partes: `lead` (día y "Sesión con …") y `place` (lugar · localidad).
- * En sesiones, BookingRow muestra `place` en su propia línea, hasta 2 líneas (Figma P4.1, Layla 1/12).
+ * Detalle de una fila en dos partes: `lead` (día y el nombre del facilitador) y `place` (lugar · localidad).
+ * En sesiones, BookingRow muestra el nombre y, debajo, `place` en hasta 2 líneas (Figma P4.1, Layla 2/12).
  */
 export function bookingDetailParts(booking: MyBooking, withDay = false) {
   const locality = booking.address ? learningLocality(booking.address) : "";
   const where = [booking.place, locality && locality !== booking.place ? locality : ""].filter(Boolean).join(" · ") || booking.address || "";
-  const who = booking.kind === "session" && booking.facilitatorName ? `Sesión con ${booking.facilitatorName}` : "";
+  const who = booking.kind === "session" && booking.facilitatorName ? booking.facilitatorName : "";
   const day = withDay ? shortDayLabel(dayKey(booking.startsAt, booking.timezone)) : "";
   return { lead: [day, who].filter(Boolean).join(" · "), place: withDay ? booking.place ?? where : where };
 }

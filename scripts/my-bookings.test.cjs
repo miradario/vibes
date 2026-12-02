@@ -45,11 +45,11 @@ test('session detail splits lead and place; place may wrap two lines in the row'
     address: 'Av. Hipólito Yrigoyen 1234, San Vicente',
   });
   const parts = b.bookingDetailParts(session);
-  assert.equal(parts.lead, 'Sesión con Ana Ruiz');
+  assert.equal(parts.lead, 'Ana Ruiz');
   assert.equal(parts.place, 'Consultorio Zen · Espacio Holístico Integral de Terapias Complementarias · San Vicente');
-  assert.equal(b.bookingDetail(session), 'Sesión con Ana Ruiz · Consultorio Zen · Espacio Holístico Integral de Terapias Complementarias · San Vicente');
+  assert.equal(b.bookingDetail(session), 'Ana Ruiz · Consultorio Zen · Espacio Holístico Integral de Terapias Complementarias · San Vicente');
   const history = b.bookingDetailParts(session, true);
-  assert.equal(history.lead, 'Sáb 5 dic · Sesión con Ana Ruiz');
+  assert.equal(history.lead, 'Sáb 5 dic · Ana Ruiz');
   assert.equal(history.place, 'Consultorio Zen · Espacio Holístico Integral de Terapias Complementarias');
   const header = fs.readFileSync('components/activities/ActivitiesHeader.tsx', 'utf8');
   assert.match(header, /componentSize\.displayTitleMin/);
@@ -108,7 +108,7 @@ test('dates in Buenos Aires: groups, next-up labels and calendar grid', () => {
   assert.deepEqual(previous.map((item) => item.id), ['o1', 'o2']);
 });
 
-test('NextUpCard shows facilitator photo or initial, and Sesión con… under the date', () => {
+test('NextUpCard shows facilitator photo or initial, and the facilitator name under the date', () => {
   const src = fs.readFileSync('components/activities/BookingRow.tsx', 'utf8');
   const next = src.slice(src.indexOf('export function NextUpCard'), src.indexOf('export function ActionBanner'));
   assert.match(next, /booking\.kind === "session"/);

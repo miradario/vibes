@@ -21,7 +21,7 @@ export function BookingRow({ booking, onPress, withDay = false }: { booking: MyB
   const parts = bookingDetailParts(booking, withDay);
   const session = booking.kind === "session" && !!booking.facilitatorName;
   return (
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Ver ${booking.title}${cancelled ? ", cancelada" : ""}`} activeOpacity={ds.opacity.pressed} onPress={onPress} style={styles.row}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Ver ${booking.title}${cancelled ? ", cancelada" : ""}${session ? `, Sesión con ${booking.facilitatorName}` : ""}`} activeOpacity={ds.opacity.pressed} onPress={onPress} style={styles.row}>
       <View style={styles.time}>
         <Text style={[styles.hour, cancelled && styles.muted]}>{timeLabel(booking.startsAt, booking.timezone)}</Text>
         {duration ? <Text style={styles.duration}>{duration}</Text> : null}
@@ -30,11 +30,11 @@ export function BookingRow({ booking, onPress, withDay = false }: { booking: MyB
       <View style={styles.copy}>
         <Text style={[styles.title, cancelled && styles.cancelledTitle]} numberOfLines={2}>{booking.title}</Text>
         {session ? (
-          /* Sesión: avatar + "Sesión con …" y, debajo, el lugar en hasta 2 líneas con elipsis (Figma P4.1). */
+          /* Sesión: avatar + nombre del facilitador (1 línea) y, debajo, el lugar en hasta 2 líneas (Layla 2/12). */
           <View style={styles.detailRow}>
             <Avatar uri={booking.facilitatorPhotoUrl ?? null} size={ds.iconSize.md} />
             <View style={styles.detailCopy}>
-              {parts.lead ? <Text style={styles.detailLine} numberOfLines={2}>{parts.lead}</Text> : null}
+              {parts.lead ? <Text style={styles.detailLine} numberOfLines={1}>{parts.lead}</Text> : null}
               {parts.place ? <Text style={styles.detailLine} numberOfLines={2}>{parts.place}</Text> : null}
             </View>
           </View>
