@@ -484,8 +484,8 @@ export function LearningActivityDetail() {
                   onPress={internalPlace ? () => nav.navigate("LearningProfile", {id:internalPlace.id}) : externalPlace ? () => nav.navigate("ExternalCatalogDetail", {id:externalPlace.id}) : undefined} />;
               })() : null}
               <LearningAbout description={a.description} />
-              <LearningPriceCard amount={Number(a.price) === 0 ? "Gratis" : new Intl.NumberFormat("es-AR", {style:"currency",currency:a.currency,minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(a.price))} currency={Number(a.price) > 0 ? a.currency : undefined} unit={a.kind === "course" ? "curso completo" : "entrada individual"} capacity={a.capacity > 0 ? Math.max(0,a.capacity-a.reserved_count) : undefined} />
               <LearningSchedule sessions={sessions} timezone={a.timezone} teachers={data.profiles.filter(profile => a.teacher_ids.includes(profile.id)).map(profile => profile.name).join(" · ")} />
+              <LearningPriceCard amount={Number(a.price) === 0 ? "Gratis" : new Intl.NumberFormat("es-AR", {style:"currency",currency:a.currency,minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(a.price))} currency={Number(a.price) > 0 ? a.currency : undefined} unit={a.kind === "course" ? "curso completo" : "entrada individual"} capacity={a.capacity > 0 ? Math.max(0,a.capacity-a.reserved_count) : undefined} />
               <LearningInviteButton onPress={() => setInviteVisible(true)} />
               <EventInviteSheet classInvite={{id:a.id,title:a.title,date:sessions[0] ? formatSession(sessions[0],a.timezone) : undefined,url:`com.gurudevelopers.vibes://learning/${a.id}`}} visible={inviteVisible} onClose={()=>setInviteVisible(false)} onDiscover={()=>nav.navigate("Tab",{screen:"Discover"})} />
               {paid && a.kind === "course" ? <Text style={ui.body}>Los pagos desde Vibes todavía no están disponibles.</Text> : null}
