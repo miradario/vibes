@@ -141,7 +141,7 @@ export function LearningExplore({ embedded = false, range, hideMineLink = false,
   /**
    * Actividades P4.4: selector Clases / Sesiones. Con `switcher` Explorar usa el layout del
    * Prototipo 4: búsqueda + Filtros, selector y prácticas; "Esta semana · Ver todo" y "Más clases".
-   * Mis clases y Lugares no se muestran (las reservas viven en Mis reservas).
+   * Mis clases, Lugares y las cards de caminos no se muestran (las reservas viven en Mis reservas).
    */
   switcher?: React.ReactNode;
   /** Rango de fechas inicial (Actividades P4: "Buscar actividades para ese día" / "de esta semana"). */
@@ -163,6 +163,8 @@ export function LearningExplore({ embedded = false, range, hideMineLink = false,
     [filters, setFilters] = useState(false),
     [allWeek, setAllWeek] = useState(false);
   const p4 = switcher !== undefined;
+  // En el Explorar nuevo (P4.4) no se filtra ni se muestran caminos: las cards viven en Descubrir/Eventos.
+  const pathFilter = p4 ? [] : communities;
   useEffect(() => {
     if (!range) return;
     setTab("activity");
@@ -175,8 +177,8 @@ export function LearningExplore({ embedded = false, range, hideMineLink = false,
         {(data) => {
           const personalClassIds = new Set([...data.enrollments.filter(enrollment=>enrollment.status === "confirmed").map(enrollment=>enrollment.activity_id), ...(requests.data ?? []).filter(request=>request.status === "pending_confirmation").map(request=>request.source_id)]);
           const visibleTeacherIds = new Set(data.profiles.filter(profile => profile.kind === "teacher" && isVisibleClassTeacher(profile.name)).map(profile => profile.id));
-          const availableClasses = data.activities.filter(activity => activity.teacher_ids.some(id => visibleTeacherIds.has(id)) && activity.status === "published" && (matchesCommunities({specialties:data.profiles.filter(profile=>activity.teacher_ids.includes(profile.id)).flatMap(profile=>profile.specialties)}, communities) || personalClassIds.has(activity.id)) && sessionsFor(data, activity.id).some(session => Date.parse(session.ends_at) > Date.now()));
-          const availableExternalClasses = unimportedCatalogClasses(data.activities).filter(item => isVisibleClassTeacher(item.docente?.nombre)).filter(item => matchesCommunities(item, communities) || personalClassIds.has(item.id)).filter(item => item.horarios_semanales.some(slot => Boolean(slot.hora_inicio)) || Boolean(item.proxima_fecha_confirmada));
+          const availableClasses = data.activities.filter(activity => activity.teacher_ids.some(id => visibleTeacherIds.has(id)) && activity.status === "published" && (matchesCommunities({specialties:data.profiles.filter(profile=>activity.teacher_ids.includes(profile.id)).flatMap(profile=>profile.specialties)}, pathFilter) || personalClassIds.has(activity.id)) && sessionsFor(data, activity.id).some(session => Date.parse(session.ends_at) > Date.now()));
+          const availableExternalClasses = unimportedCatalogClasses(data.activities).filter(item => isVisibleClassTeacher(item.docente?.nombre)).filter(item => matchesCommunities(item, pathFilter) || personalClassIds.has(item.id)).filter(item => item.horarios_semanales.some(slot => Boolean(slot.hora_inicio)) || Boolean(item.proxima_fecha_confirmada));
           const teacherIds = new Set(availableClasses.flatMap(activity => activity.teacher_ids));
           const specs = Array.from(new Set([
             ...data.profiles.filter(profile => teacherIds.has(profile.id)).flatMap(profile => profile.specialties),
@@ -206,7 +208,7 @@ export function LearningExplore({ embedded = false, range, hideMineLink = false,
             matchesExternalClass(item, {query,specialty,location,modality,date:""}) && (
               item.proxima_fecha_confirmada ? matchesLearningDateRange([item.proxima_fecha_confirmada], date, dateTo) : weeklyRangeMatches(item.horarios_semanales.map(slot => WEEKDAYS.indexOf(slot.dia)), date, dateTo, wallDate(new Date().toISOString(), "America/Argentina/Buenos_Aires").slice(0,10))
             ));
-          const listedExternalPlaces = externalPlaces.filter(item => availableExternalClasses.some(activity => activity.lugar_id === item.id) || availableClasses.some(activity => externalClasses.find(reference => reference.id === activity.catalog_source_id)?.lugar_id === item.id)).filter(item => matchesCommunities(item, communities) && matchesExternalPlace(item,query,specialty));
+          const listedExternalPlaces = externalPlaces.filter(item => availableExternalClasses.some(activity => activity.lugar_id === item.id) || availableClasses.some(activity => externalClasses.find(reference => reference.id === activity.catalog_source_id)?.lugar_id === item.id)).filter(item => matchesCommunities(item, pathFilter) && matchesExternalPlace(item,query,specialty));
           const enrolledIds = new Set(data.enrollments.filter(enrollment => enrollment.status === "confirmed").map(enrollment => enrollment.activity_id));
           const myClasses = activities.filter(activity => enrolledIds.has(activity.id));
           const requestedIds = new Set((requests.data ?? []).filter(request => request.status === "pending_confirmation" && request.starts_at.some(iso => Date.parse(iso) > Date.now())).map(request => request.source_id));
@@ -215,7 +217,7 @@ export function LearningExplore({ embedded = false, range, hideMineLink = false,
           const otherClasses = activities.filter(activity => !enrolledIds.has(activity.id) && !requestedIds.has(activity.id));
           const profiles = data.profiles.filter(
             (p) =>
-              matchesCommunities(p, communities) &&
+              matchesCommunities(p, pathFilter) &&
               p.kind === tab &&
               (p.kind === "teacher" ? visibleTeacherIds.has(p.id) : availableClasses.some(activity => activity.place_id === p.id)) &&
               p.published &&
@@ -238,7 +240,7 @@ export function LearningExplore({ embedded = false, range, hideMineLink = false,
           );
           return (
             <>
-              <ActiveCommunityFilters selected={communities} onRemove={value=>setCommunities(previous=>previous.filter(item=>item!==value))} onClear={()=>setCommunities([])} />
+              {p4 ? null : <ActiveCommunityFilters selected={communities} onRemove={value=>setCommunities(previous=>previous.filter(item=>item!==value))} onClear={()=>setCommunities([])} />}
               {!embedded && teacherManagementInApp && <View style={explore.toolbar}><LearningCreateAction /></View>}
               {p4 ? <>
                 <View style={exploreStyles.searchRow}>

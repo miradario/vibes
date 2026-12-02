@@ -73,6 +73,26 @@ test('P4: ClassesTab is ClassesHub (title as Mis reservas / Explorar selector)',
   assert.match(hub, /flags\.clases && teacherManagementInApp \? <LearningCreateAction \/>/);
 });
 
+test('P4 Explorar hides Lugares, path cards and Mis clases; Crear clase stays in the header', () => {
+  const hub = fs.readFileSync('screens/ClassesHub.tsx', 'utf8');
+  assert.match(hub, /flags\.clases && teacherManagementInApp \? <LearningCreateAction \/>/);
+  const src = fs.readFileSync('screens/Learning.tsx', 'utf8');
+  assert.match(src, /pathFilter = p4 \? \[\] : communities/);
+  const start = src.indexOf('{p4 ? <>');
+  const split = src.indexOf('</> : <>', start);
+  assert.ok(start >= 0 && split > start);
+  const p4Block = src.slice(start, split);
+  const classic = src.slice(split, src.indexOf('export function LearningProfileDetail'));
+  assert.doesNotMatch(p4Block, /DiscoverPathCards/);
+  assert.doesNotMatch(p4Block, /Mis clases/);
+  assert.doesNotMatch(p4Block, /Lugares para practicar/);
+  assert.doesNotMatch(p4Block, /ActiveCommunityFilters/);
+  assert.match(classic, /DiscoverPathCards/);
+  assert.match(classic, /Mis clases/);
+  assert.match(classic, /Lugares para practicar/);
+});
+
+
 test('Mis reservas, history and session detail routes', () => {
   const reservations = fs.readFileSync('components/activities/MyReservations.tsx', 'utf8');
   assert.match(reservations, /label: "Ver historial"/);
