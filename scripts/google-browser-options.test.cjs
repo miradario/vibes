@@ -4,11 +4,11 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 function fixture(os, result) {
- const calls = [], exchanges = [], api = {};
+ const calls = [], exchanges = [], nativeImports = [], api = {};
  const deps = {
   'expo-web-browser': { maybeCompleteAuthSession() {}, openAuthSessionAsync: async (...args) => { calls.push(args); return result; } },
   'expo-linking': { createURL: (path) => `com.gurudevelopers.vibes://${path}` },
-  'react-native': { Platform: { OS: os } },
+  'react-native': { Platform: { OS: os }, TurboModuleRegistry: { get: name => { assert.equal(name, 'RNGoogleSignin'); return null; } } },
   'expo-apple-authentication': {},
   'expo-crypto': {},
   '../lib/supabase': { supabase: { auth: {
@@ -18,9 +18,17 @@ function fixture(os, result) {
   './session.recovery': {},
   '../theme/vibesTheme': { vibesTheme: { colors: { background: '#FEFEFD', primaryText: '#2B2B2B' } } },
  };
- vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/auth/supabaseAuth.client.ts', 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS}}).outputText, {exports: api, require: name => { if (!(name in deps)) throw Error(name); return deps[name]; }, process: {env: {}}, URL, console});
- return {api, calls, exchanges};
+ vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/auth/supabaseAuth.client.ts', 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS}}).outputText, {exports: api, require: name => { if (name === '@react-native-google-signin/google-signin') nativeImports.push(name); if (!(name in deps)) throw Error(name); return deps[name]; }, process: {env: {}}, URL, console});
+ return {api, calls, exchanges, nativeImports};
 }
+test('missing native module uses browser OAuth without importing the SDK', async () => {
+ for (const os of ['android', 'ios']) {
+  const f = fixture(os, {type: 'cancel'});
+  assert.equal(await f.api.signInWithGoogle(), null);
+  assert.equal(f.calls.length, 1);
+  assert.deepEqual(f.nativeImports, []);
+ }
+});
 test('Android browser receives concrete color values and exchanges the callback code', async () => {
  const f = fixture('android', {type: 'success', url: 'com.gurudevelopers.vibes://auth-callback?code=test-code'});
  assert.equal((await f.api.signInWithGoogle()).token, 'test');
