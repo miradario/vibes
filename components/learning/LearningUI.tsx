@@ -2,7 +2,6 @@ import BackButton from "../BackButton";
 import { LearningDockHost } from "./LearningActionDock";
 import React, { useState } from "react";
 import {
-  Image,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
@@ -42,6 +41,7 @@ import { cardStyles } from "../ui/surfaceStyles";
 import { CardRowSkeleton, SkeletonGroup } from "../ui/Skeleton";
 import { chipHitSlop, chipStyles } from "../ui/chipStyles";
 import * as ds from "../../src/theme/tokens";
+import ThumbImage from "../ui/ThumbImage";
 export const ui = StyleSheet.create({
   page: { flex: 1, backgroundColor: ds.colors.bg.screen },
   content: {
@@ -86,12 +86,6 @@ export const ui = StyleSheet.create({
   link: { color: ds.colors.base.blue, ...ds.textStyles.body },
   photo: { width: 92, height: 100, borderRadius: ds.radii.lg },
   cover: { height: 190, width: "100%", borderRadius: ds.radii.lg },
-  /* Sin foto: fallback neutro como la miniatura de Mis reservas (P4.1): bg/subtle + ícono icon/muted. */
-  fallback: {
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: ds.colors.bg.subtle,
-  },
   notice: {
     padding: ds.spacing[4],
     borderRadius: ds.radii.lg,
@@ -308,19 +302,7 @@ export function Photo({
   url?: string | null;
   cover?: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
-  return url && !failed ? (
-    <Image
-      source={{ uri: url }}
-      onError={() => setFailed(true)}
-      style={cover ? ui.cover : ui.photo}
-      resizeMode="cover"
-    />
-  ) : (
-    <View style={[cover ? ui.cover : ui.photo, ui.fallback]}>
-      <Icon name="image-outline" size={ds.iconSize.lg} color={ds.colors.icon.muted} />
-    </View>
-  );
+  return <ThumbImage uri={url} style={cover ? ui.cover : ui.photo} />;
 }
 export function Page({
   title,

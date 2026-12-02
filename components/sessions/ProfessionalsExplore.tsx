@@ -4,7 +4,7 @@ import { useNavigation } from "@react-navigation/native";
 import { Text } from "../Typography";
 import Input from "../ui/Input";
 import Icon from "../Icon";
-import Avatar from "../Avatar";
+import ThumbImage from "../ui/ThumbImage";
 import { Button, Chips, Empty, ui } from "../learning/LearningUI";
 import { cardStyles } from "../ui/surfaceStyles";
 import { CardRowSkeleton, SkeletonGroup } from "../ui/Skeleton";
@@ -40,7 +40,7 @@ export default function ProfessionalsExplore({ switcher }: { switcher?: ReactNod
       {shown.map((profile) => (
         <TouchableOpacity key={profile.id} accessibilityRole="button" accessibilityLabel={`Ver perfil de ${profile.name}`} activeOpacity={ds.opacity.pressed}
           onPress={() => nav.navigate("ProfessionalDetail", { id: profile.id })} style={[cardStyles.base, cardStyles.padding, s.card]}>
-          <Avatar key={profile.image_url ?? profile.id} uri={profile.image_url} size={PHOTO} shape="rounded" borderRadius={ds.radii.md} style={s.photo} />
+          <ThumbImage key={profile.image_url ?? profile.id} uri={profile.image_url} style={s.photo} accessibilityLabel={profile.name} />
           <View style={s.copy}>
             <Text style={s.name}>{profile.name}</Text>
             {profile.specialties.length ? <Text style={s.meta}>{profile.specialties.join(" · ")}</Text> : null}

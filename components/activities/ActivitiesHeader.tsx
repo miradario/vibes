@@ -78,9 +78,13 @@ export default function ActivitiesHeader({ view, pending = false, mineSubtitle, 
         onPress={open}
         style={styles.switcher}
       >
-        <Text accessibilityRole="header" style={[styles.title, scaled]} numberOfLines={1}>{title}</Text>
-        <Icon name="chevron-down" size={ds.iconSize.lg} color={ds.colors.icon.default} />
-        {pending ? <View style={styles.dot} accessibilityLabel="Tenés algo para confirmar o pagar" /> : null}
+        <View style={[styles.titleBox, { height: fontSize }]}>
+          <Text accessibilityRole="header" style={[styles.title, scaled, { lineHeight: fontSize }]} numberOfLines={1}>{title}</Text>
+        </View>
+        <View style={[styles.mark, { height: fontSize }]}>
+          <Icon name="chevron-down" size={ds.iconSize.lg} color={ds.colors.icon.default} />
+        </View>
+        {pending ? <View style={[styles.mark, { height: fontSize }]}><View style={styles.dot} accessibilityLabel="Tenés algo para confirmar o pagar" /></View> : null}
       </TouchableOpacity>
       {right ? <View onLayout={(event: LayoutChangeEvent) => setRightWidth(event.nativeEvent.layout.width)}>{right}</View> : null}
       {/* ds-lint-allow safe-area: el menú se posiciona con measureInWindow, que ya incluye el inset superior */}
@@ -123,7 +127,10 @@ const styles = StyleSheet.create({
   /* Cabecera de 52 (Figma P4 · header). */
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: ds.spacing[2], minHeight: 52 },
   switcher: { flexShrink: 1, flexDirection: "row", alignItems: "center", gap: ds.spacing[1], minHeight: ds.touchTarget },
-  title: { flexShrink: 1, ...ds.textStyles.display, color: ds.colors.text.primary },
+  title: { flexShrink: 1, ...ds.textStyles.display, color: ds.colors.text.primary, includeFontPadding: false, textAlignVertical: "center" },
+  /* El chevron y el punto comparten la altura del cuerpo de la letra (fontSize, no el interlineado), para centrarse con el título también cuando se achica a 28. */
+  titleBox: { flexShrink: 1, justifyContent: "center" },
+  mark: { justifyContent: "center", alignItems: "center" },
   /* Copia invisible sin ancho fijo, solo para medir el ancho natural del título. */
   measure: { position: "absolute", top: 0, left: 0, width: 1000, flexDirection: "row", alignItems: "flex-start", opacity: ds.opacity.none },
   /* Punto de "requiere acción" (Figma P4 · dot pendiente: 10). */

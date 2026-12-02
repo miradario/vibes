@@ -120,3 +120,19 @@ test('Mis reservas, history and session detail routes', () => {
   assert.match(sheet, /action: "decline"/);
   assert.match(sheet, /respondSupported/);
 });
+
+test('ThumbImage is the preloaded placeholder for Explorar and NextUp thumbs; chevron shares the title fontSize', () => {
+  const thumb = fs.readFileSync('components/ui/ThumbImage.tsx', 'utf8');
+  assert.match(thumb, /VIBES_LOGO/);
+  assert.match(thumb, /bg\.avatarInitials/);
+  assert.match(thumb, /textStyles\.heading/);
+  assert.match(thumb, /onError/);
+  const photo = fs.readFileSync('components/learning/LearningUI.tsx', 'utf8');
+  assert.match(photo, /<ThumbImage uri=\{url\}/);
+  assert.doesNotMatch(photo, /image-outline/);
+  const prof = fs.readFileSync('components/sessions/ProfessionalsExplore.tsx', 'utf8');
+  assert.match(prof, /<ThumbImage /);
+  const header = fs.readFileSync('components/activities/ActivitiesHeader.tsx', 'utf8');
+  assert.match(header, /styles\.mark, \{ height: fontSize \}/);
+  assert.match(header, /includeFontPadding: false/);
+});

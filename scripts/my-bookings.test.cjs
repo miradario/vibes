@@ -107,3 +107,15 @@ test('dates in Buenos Aires: groups, next-up labels and calendar grid', () => {
   ], now);
   assert.deepEqual(previous.map((item) => item.id), ['o1', 'o2']);
 });
+
+test('NextUpCard shows facilitator photo or initial, and Sesión con… under the date', () => {
+  const src = fs.readFileSync('components/activities/BookingRow.tsx', 'utf8');
+  const next = src.slice(src.indexOf('export function NextUpCard'), src.indexOf('export function ActionBanner'));
+  assert.match(next, /booking\.kind === "session"/);
+  assert.match(next, /<ThumbImage uri=\{booking\.facilitatorPhotoUrl\}/);
+  assert.match(next, /<InitialThumb name=\{booking\.facilitatorName/);
+  assert.match(next, /bookingDetailParts\(booking\)\.lead/);
+  assert.match(next, /numberOfLines=\{1\}>\{lead\}/);
+  assert.match(next, /<ThumbImage uri=\{booking\.imageUrl\}/);
+  assert.doesNotMatch(next, /calendar-outline/);
+});

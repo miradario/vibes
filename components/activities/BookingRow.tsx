@@ -1,9 +1,10 @@
-import React, { useState } from "react";
-import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
+import React from "react";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "../Typography";
 import Icon from "../Icon";
 import Avatar from "../Avatar";
 import Tag from "../ui/Tag";
+import ThumbImage, { InitialThumb } from "../ui/ThumbImage";
 import { buttonLabel, buttonStyle } from "../ui/buttonStyles";
 import { bannerStyles, cardStyles } from "../ui/surfaceStyles";
 import { bookingDetail, bookingDetailParts, bookingTags, durationLabel, nextUpWhen, relativeStart, timeLabel, type MyBooking } from "../../src/activities/myBookings";
@@ -51,19 +52,24 @@ export function BookingRow({ booking, onPress, withDay = false }: { booking: MyB
 
 /** Tu próxima actividad (Figma P4 · NextUpCard): borde 2 `border/selected`, miniatura 76, acciones sm. */
 export function NextUpCard({ booking, onOpen, onDirections, now }: { booking: MyBooking; onOpen: () => void; onDirections?: () => void; now: number }) {
-  const [failed, setFailed] = useState(false);
+  const session = booking.kind === "session";
+  const lead = session ? bookingDetailParts(booking).lead : "";
+  const thumbSize = ds.componentSize.cardThumb;
   return (
     <View style={styles.nextCard}>
       <View style={styles.nextRow}>
         <View style={styles.thumb}>
-          {booking.imageUrl && !failed
-            ? <Image source={{ uri: booking.imageUrl }} onError={() => setFailed(true)} style={styles.thumbImage} resizeMode="cover" />
-            : <Icon name="calendar-outline" size={ds.iconSize.lg} color={ds.colors.icon.muted} />}
+          {session
+            ? (booking.facilitatorPhotoUrl
+              ? <ThumbImage uri={booking.facilitatorPhotoUrl} style={styles.thumbImage} accessibilityLabel={booking.facilitatorName ?? booking.title} />
+              : <InitialThumb name={booking.facilitatorName ?? booking.title} size={thumbSize} />)
+            : <ThumbImage uri={booking.imageUrl} style={styles.thumbImage} accessibilityLabel={booking.title} />}
         </View>
         <View style={styles.nextCopy}>
           <Text style={styles.relative}>{relativeStart(booking, now)}</Text>
           <Text style={styles.nextTitle} numberOfLines={2}>{booking.title}</Text>
           <Text style={styles.nextWhen}>{nextUpWhen(booking, now)}</Text>
+          {lead ? <Text style={styles.detailLine} numberOfLines={1}>{lead}</Text> : null}
           {booking.place ? <Text style={styles.detail} numberOfLines={1}>{booking.place}</Text> : null}
           {booking.address ? <Text style={styles.detail} numberOfLines={2}>{booking.address}</Text> : null}
         </View>
