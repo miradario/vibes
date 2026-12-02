@@ -50,7 +50,7 @@ export function BookingRow({ booking, onPress, withDay = false }: { booking: MyB
   );
 }
 
-/** Tu próxima actividad (Figma P4 · NextUpCard): borde 2 `border/selected`, miniatura 76, acciones sm. */
+/** Tu próxima actividad (Figma P4 · NextUpCard): borde 1 `border/default` como las otras cards, miniatura 76. */
 export function NextUpCard({ booking, onOpen, onDirections, now }: { booking: MyBooking; onOpen: () => void; onDirections?: () => void; now: number }) {
   const session = booking.kind === "session";
   const lead = session ? bookingDetailParts(booking).lead : "";
@@ -73,9 +73,9 @@ export function NextUpCard({ booking, onOpen, onDirections, now }: { booking: My
           {lead ? <Text style={styles.detailLine} numberOfLines={1}>{lead}</Text> : null}
           {onDirections && location ? (
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Cómo llegar a ${location}`} activeOpacity={ds.opacity.pressed} onPress={onDirections} style={styles.directions}>
-              <Icon name="location-outline" size={ds.iconSize.md} color={ds.colors.icon.accent} />
+              <Icon name="location-outline" size={ds.iconSize.md} color={ds.colors.icon.muted} />
               <Text style={styles.directionsLabel} numberOfLines={2}>{location}</Text>
-              <Icon name="chevron-forward" size={ds.iconSize.md} color={ds.colors.icon.accent} />
+              <Icon name="chevron-forward" size={ds.iconSize.md} color={ds.colors.icon.muted} />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
   detail: { flex: 1, ...ds.textStyles.bodySmall, color: ds.colors.text.secondary },
   detailLine: { ...ds.textStyles.bodySmall, color: ds.colors.text.secondary },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: ds.spacing[2], paddingTop: ds.spacing[1] },
-  nextCard: { ...cardStyles.base, borderWidth: 2, borderColor: ds.colors.border.selected, padding: ds.spacing[4], gap: ds.spacing[4] },
+  nextCard: { ...cardStyles.base, borderColor: ds.colors.border.default, padding: ds.spacing[4], gap: ds.spacing[4] },
   nextRow: { flexDirection: "row", alignItems: "flex-start", gap: ds.spacing[4] },
   thumb: { width: ds.componentSize.cardThumb, height: ds.componentSize.cardThumb, borderRadius: ds.radii.md, overflow: "hidden", backgroundColor: ds.colors.bg.subtle, alignItems: "center", justifyContent: "center" },
   thumbImage: { ...StyleSheet.absoluteFillObject },
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   nextTitle: { ...ds.textStyles.heading, color: ds.colors.text.primary },
   nextWhen: { ...ds.textStyles.bodySmall, color: ds.colors.text.primary },
   directions: { minHeight: ds.touchTarget, flexDirection: "row", alignItems: "center", gap: ds.spacing[2] },
-  directionsLabel: { flex: 1, minWidth: 0, ...ds.textStyles.bodySmall, color: ds.colors.text.accent, textDecorationLine: "underline" },
+  directionsLabel: { flex: 1, minWidth: 0, ...ds.textStyles.bodySmall, color: ds.colors.text.secondary, textDecorationLine: "underline" },
   banner: { flexDirection: "row", alignItems: "center", gap: ds.spacing[3] },
   bannerText: { flex: 1, ...ds.textStyles.bodySmall, color: ds.colors.text.primary },
   dayTitle: { ...ds.textStyles.label, color: ds.colors.text.secondary },
