@@ -19,6 +19,13 @@ export const componentSize = {
   tabBadgeOffset: { top: -7, right: -13 },
   /** Miniaturas de cards (30/10): desafío cuadrada, evento apaisada. Radio `radii.md`. */
   cardThumb: 76,
+  /** Foto del facilitador en cards y sheet de sesiones (Actividades P4.13 / P4.14 / P4.15, 1/12): 64, radio `radii.md`. */
+  facilitatorPhoto: 64,
+  /**
+   * Título grande de Actividades ("Mis reservas ⌄" / "Explorar ⌄", `text/display` 34): tamaño mínimo
+   * legible al que se achica en pantallas angostas antes de cortar (Layla 1/12).
+   */
+  displayTitleMin: 28,
   /** PersonCard (30/10): ancho y alto de foto; blur de foto bloqueada. */
   personCard: 96,
   personCardBlur: 24,
@@ -29,6 +36,12 @@ export const componentSize = {
   button: { sm: 36, md: 48, lg: 56 },
   chip: 32,
   segmentedOption: 36,
+  /**
+   * SegmentedControl `variant="compact"` (Actividades P4, 1/12): selector chico dentro de una fila
+   * (Mes | Semana) y toggle de íconos (lista | calendario). Opción de texto alta 28; opción de
+   * ícono 36 × 38. Insets con `spacing["0.5"]` / `spacing["0.75"]`.
+   */
+  segmentedCompact: { option: 28, iconOption: { width: 36, height: 38 } },
   badge: 18,
   fab: 56,
   iconCircle: { sm: 32, md: 48, lg: 64 },

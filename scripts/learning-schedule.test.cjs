@@ -27,3 +27,32 @@ test('meeting disappears exactly at its end, including from the expanded list', 
  assert.equal(schedule.learningSchedulePreview([row],Date.parse(row.ends_at)-1).ordered.length,1);
  assert.equal(schedule.learningSchedulePreview([row],Date.parse(row.ends_at)).ordered.length,0);
 });
+
+const TZ = "America/Argentina/Buenos_Aires";
+test("upcoming meeting chips use weekday, day, short month and 24h time in the class timezone", () => {
+  assert.equal(schedule.upcomingMeetingLabel("2026-12-04T19:30:00-03:00", TZ), "Vie 4 dic · 19:30");
+  assert.equal(schedule.upcomingMeetingLabel("2026-12-11T19:30:00-03:00", TZ), "Vie 11 dic · 19:30");
+  assert.equal(schedule.upcomingMeetingLabel("2026-12-05T08:05:00-03:00", TZ), "Sáb 5 dic · 08:05");
+});
+test("class detail preview is a chip list, not an accent button, and invite is a ghost accent link", () => {
+  const scheduleSrc = fs.readFileSync("components/learning/LearningSchedule.tsx", "utf8");
+  const parts = fs.readFileSync("components/learning/LearningDetailParts.tsx", "utf8");
+  const screen = fs.readFileSync("screens/Learning.tsx", "utf8");
+  assert.match(scheduleSrc, /Próximos encuentros/);
+  assert.match(scheduleSrc, /upcomingMeetingLabel/);
+  assert.match(scheduleSrc, /chipStyles/);
+  assert.match(scheduleSrc, /En curso/);
+  assert.match(scheduleSrc, /Ver todos/);
+  assert.doesNotMatch(scheduleSrc, /Ver próximos encuentros/);
+  assert.doesNotMatch(scheduleSrc, /buttonStyle\("accent"/);
+  assert.match(scheduleSrc, /buttonStyle\("action"/);
+  assert.doesNotMatch(scheduleSrc, /accessibilityRole="button"[^>]*>[\s\S]*chipStyles/);
+  assert.match(parts, /buttonStyle\("ghost"/);
+  assert.match(parts, /colors\.text\.accent/);
+  assert.match(parts, /colors\.icon\.accent/);
+  const about = screen.indexOf("<LearningAbout");
+  const sched = screen.indexOf("<LearningSchedule");
+  const price = screen.indexOf("<LearningPriceCard");
+  const invite = screen.indexOf("<LearningInviteButton");
+  assert.ok(about > 0 && about < sched && sched < price && price < invite);
+});

@@ -49,7 +49,7 @@ export function LearningPriceCard({ amount, currency, unit, capacity }: { amount
   return <View style={s.price}><Text style={s.priceAmount}>{amount}</Text><Text style={s.address}>{[currency, unit].filter(Boolean).join(" · ")}</Text>{capacity !== undefined ? <Text style={s.address}>{capacity} cupos disponibles</Text> : null}</View>;
 }
 export function LearningInviteButton({ onPress }: { onPress: () => void }) {
-  return <TouchableOpacity accessibilityRole="button" onPress={onPress} style={buttonStyle("secondary","lg")}><Icon name="person-add-outline" size={ds.iconSize.lg} color={ds.colors.icon.default} /><Text style={buttonLabel("lg","secondary")}>Invitar a alguien</Text></TouchableOpacity>;
+  return <TouchableOpacity accessibilityRole="button" onPress={onPress} style={buttonStyle("ghost","md")}><Icon name="person-add-outline" size={ds.iconSize.lg} color={ds.colors.icon.accent} /><Text style={[buttonLabel("md","ghost"), { color: ds.colors.text.accent }]}>Invitar a alguien</Text></TouchableOpacity>;
 }
 const s = StyleSheet.create({
   directions: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: ds.spacing[2], paddingTop: ds.spacing[3], borderTopWidth: 1, borderTopColor: ds.colors.border.default },

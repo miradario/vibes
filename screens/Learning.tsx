@@ -16,11 +16,12 @@ import { useReservationRequests } from "../src/learning/reservationQueries";
 import { reservationDateLabel } from "../src/learning/reservations";
 import {ExternalClassCard, ExternalPlaceCard} from "../components/learning/ExternalCatalog";
 import {externalClasses, unimportedCatalogClasses, externalPlaces, matchesExternalClass, matchesExternalPlace} from "../src/learning/externalCatalog";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Alert, View, TouchableOpacity, ScrollView, StyleSheet } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { Text, TextInput } from "../components/Typography";
 import Icon from "../components/Icon";
+import { CardRowSkeleton, SkeletonGroup } from "../components/ui/Skeleton";
 import AnimatedSheetModal from "../components/AnimatedSheetModal";
 import { useLearningData, useLearningRoster } from "../src/learning/queries";
 import {
@@ -59,6 +60,11 @@ import {
 } from "../components/learning/LearningUI";
 import { chipHitSlop, chipStyles } from "../components/ui/chipStyles";
 import * as ds from "../src/theme/tokens";
+import { teacherManagementInApp } from "../src/featureFlags/activities";
+import SectionHeader from "../components/ui/SectionHeader";
+import Input from "../components/ui/Input";
+import { exploreStyles } from "../components/activities/exploreStyles";
+import type { ExternalClass } from "../src/learning/externalCatalog";
 const useNav = () => useNavigation<any>();
 const useId = () => (useRoute().params as { id?: string } | undefined)?.id;
 
@@ -79,7 +85,70 @@ export function LearningCreateAction() {
   }} style={explore.iconButton}><Icon name="add" size={ds.iconSize.lg} color={ds.colors.text.primary} /></TouchableOpacity>;
 }
 
-export function LearningExplore({ embedded = false }: { embedded?: boolean }) {
+/** Cantidad de clases en "Esta semana" antes de "Ver todo" (Figma P4.4: 4 cards). */
+const WEEK_PREVIEW = 4;
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Lista de Explorar › Clases en Actividades (P4.4): "Esta semana" (clases con un encuentro en los
+ * próximos 7 días, por fecha; 4 y "Ver todo") y "Más clases" (el resto y el catálogo externo).
+ * Con un rango de fechas activo, "Resultados" sin recorte.
+ */
+function P4ClassList({ activities, external, data, filtered, expanded, onExpand, onOpen, onOpenExternal }: {
+  activities: LearningActivity[];
+  external: ExternalClass[];
+  data: LearningData;
+  filtered: boolean;
+  expanded: boolean;
+  onExpand: () => void;
+  onOpen: (id: string) => void;
+  onOpenExternal: (id: string) => void;
+}) {
+  const now = Date.now();
+  const nextStart = (activity: LearningActivity) => sessionsFor(data, activity.id).map(item => Date.parse(item.starts_at)).filter(time => time > now).sort((a, b) => a - b)[0] ?? Infinity;
+  const sorted = [...activities].sort((a, b) => nextStart(a) - nextStart(b));
+  const card = (activity: LearningActivity) => <ActivityCard key={activity.id} activity={activity} compact data={data} onPress={() => onOpen(activity.id)} />;
+  const externalCards = external.map(item => <ExternalClassCard key={item.id} item={item} onPress={() => onOpenExternal(item.id)} />);
+  if (filtered) {
+    if (!sorted.length && !external.length) return null;
+    return <View style={explore.p4Section}><SectionHeader title="Resultados" />{sorted.map(card)}{externalCards}</View>;
+  }
+  const week = sorted.filter(activity => nextStart(activity) - now <= WEEK_MS);
+  const later = sorted.filter(activity => nextStart(activity) - now > WEEK_MS);
+  const shownWeek = expanded ? week : week.slice(0, WEEK_PREVIEW);
+  const hasMore = !expanded && (week.length > WEEK_PREVIEW || later.length + external.length > 0);
+  return (
+    <>
+      {week.length ? (
+        <View style={explore.p4Section}>
+          <SectionHeader title="Esta semana" action={hasMore ? { label: "Ver todo", onPress: onExpand, accessibilityLabel: "Ver todas las clases" } : undefined} />
+          {shownWeek.map(card)}
+        </View>
+      ) : null}
+      {(expanded || !week.length) && later.length + external.length ? (
+        <View style={explore.p4Section}>
+          <SectionHeader title="Más clases" />
+          {later.map(card)}
+          {externalCards}
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+export function LearningExplore({ embedded = false, range, hideMineLink = false, switcher }: {
+  embedded?: boolean;
+  /**
+   * Actividades P4.4: selector Clases / Sesiones. Con `switcher` Explorar usa el layout del
+   * Prototipo 4: búsqueda + Filtros, selector y prácticas; "Esta semana · Ver todo" y "Más clases".
+   * Mis clases, Lugares y las cards de caminos no se muestran (las reservas viven en Mis reservas).
+   */
+  switcher?: React.ReactNode;
+  /** Rango de fechas inicial (Actividades P4: "Buscar actividades para ese día" / "de esta semana"). */
+  range?: { from: string; to: string } | null;
+  /** En Actividades, Mis reservas vive en el menú del título: sin el link "Mi agenda y reservas". */
+  hideMineLink?: boolean;
+}) {
   const [communities, setCommunities] = useCommunityFilter();
   const requests = useReservationRequests();
   const nav = useNav(),
@@ -91,15 +160,25 @@ export function LearningExplore({ embedded = false }: { embedded?: boolean }) {
     [location, setLocation] = useState(""),
     [date, setDate] = useState(""),
     [dateTo, setDateTo] = useState(""),
-    [filters, setFilters] = useState(false);
+    [filters, setFilters] = useState(false),
+    [allWeek, setAllWeek] = useState(false);
+  const p4 = switcher !== undefined;
+  // En el Explorar nuevo (P4.4) no se filtra ni se muestran caminos: las cards viven en Descubrir/Eventos.
+  const pathFilter = p4 ? [] : communities;
+  useEffect(() => {
+    if (!range) return;
+    setTab("activity");
+    setDate(range.from);
+    setDateTo(range.to);
+  }, [range]);
   return (
     <Page title="Clases y espacios" embedded={embedded}>
       <LearningGate query={q}>
         {(data) => {
           const personalClassIds = new Set([...data.enrollments.filter(enrollment=>enrollment.status === "confirmed").map(enrollment=>enrollment.activity_id), ...(requests.data ?? []).filter(request=>request.status === "pending_confirmation").map(request=>request.source_id)]);
           const visibleTeacherIds = new Set(data.profiles.filter(profile => profile.kind === "teacher" && isVisibleClassTeacher(profile.name)).map(profile => profile.id));
-          const availableClasses = data.activities.filter(activity => activity.teacher_ids.some(id => visibleTeacherIds.has(id)) && activity.status === "published" && (matchesCommunities({specialties:data.profiles.filter(profile=>activity.teacher_ids.includes(profile.id)).flatMap(profile=>profile.specialties)}, communities) || personalClassIds.has(activity.id)) && sessionsFor(data, activity.id).some(session => Date.parse(session.ends_at) > Date.now()));
-          const availableExternalClasses = unimportedCatalogClasses(data.activities).filter(item => isVisibleClassTeacher(item.docente?.nombre)).filter(item => matchesCommunities(item, communities) || personalClassIds.has(item.id)).filter(item => item.horarios_semanales.some(slot => Boolean(slot.hora_inicio)) || Boolean(item.proxima_fecha_confirmada));
+          const availableClasses = data.activities.filter(activity => activity.teacher_ids.some(id => visibleTeacherIds.has(id)) && activity.status === "published" && (matchesCommunities({specialties:data.profiles.filter(profile=>activity.teacher_ids.includes(profile.id)).flatMap(profile=>profile.specialties)}, pathFilter) || personalClassIds.has(activity.id)) && sessionsFor(data, activity.id).some(session => Date.parse(session.ends_at) > Date.now()));
+          const availableExternalClasses = unimportedCatalogClasses(data.activities).filter(item => isVisibleClassTeacher(item.docente?.nombre)).filter(item => matchesCommunities(item, pathFilter) || personalClassIds.has(item.id)).filter(item => item.horarios_semanales.some(slot => Boolean(slot.hora_inicio)) || Boolean(item.proxima_fecha_confirmada));
           const teacherIds = new Set(availableClasses.flatMap(activity => activity.teacher_ids));
           const specs = Array.from(new Set([
             ...data.profiles.filter(profile => teacherIds.has(profile.id)).flatMap(profile => profile.specialties),
@@ -129,7 +208,7 @@ export function LearningExplore({ embedded = false }: { embedded?: boolean }) {
             matchesExternalClass(item, {query,specialty,location,modality,date:""}) && (
               item.proxima_fecha_confirmada ? matchesLearningDateRange([item.proxima_fecha_confirmada], date, dateTo) : weeklyRangeMatches(item.horarios_semanales.map(slot => WEEKDAYS.indexOf(slot.dia)), date, dateTo, wallDate(new Date().toISOString(), "America/Argentina/Buenos_Aires").slice(0,10))
             ));
-          const listedExternalPlaces = externalPlaces.filter(item => availableExternalClasses.some(activity => activity.lugar_id === item.id) || availableClasses.some(activity => externalClasses.find(reference => reference.id === activity.catalog_source_id)?.lugar_id === item.id)).filter(item => matchesCommunities(item, communities) && matchesExternalPlace(item,query,specialty));
+          const listedExternalPlaces = externalPlaces.filter(item => availableExternalClasses.some(activity => activity.lugar_id === item.id) || availableClasses.some(activity => externalClasses.find(reference => reference.id === activity.catalog_source_id)?.lugar_id === item.id)).filter(item => matchesCommunities(item, pathFilter) && matchesExternalPlace(item,query,specialty));
           const enrolledIds = new Set(data.enrollments.filter(enrollment => enrollment.status === "confirmed").map(enrollment => enrollment.activity_id));
           const myClasses = activities.filter(activity => enrolledIds.has(activity.id));
           const requestedIds = new Set((requests.data ?? []).filter(request => request.status === "pending_confirmation" && request.starts_at.some(iso => Date.parse(iso) > Date.now())).map(request => request.source_id));
@@ -138,7 +217,7 @@ export function LearningExplore({ embedded = false }: { embedded?: boolean }) {
           const otherClasses = activities.filter(activity => !enrolledIds.has(activity.id) && !requestedIds.has(activity.id));
           const profiles = data.profiles.filter(
             (p) =>
-              matchesCommunities(p, communities) &&
+              matchesCommunities(p, pathFilter) &&
               p.kind === tab &&
               (p.kind === "teacher" ? visibleTeacherIds.has(p.id) : availableClasses.some(activity => activity.place_id === p.id)) &&
               p.published &&
@@ -161,8 +240,28 @@ export function LearningExplore({ embedded = false }: { embedded?: boolean }) {
           );
           return (
             <>
-              <ActiveCommunityFilters selected={communities} onRemove={value=>setCommunities(previous=>previous.filter(item=>item!==value))} onClear={()=>setCommunities([])} />
-              {!embedded && <View style={explore.toolbar}><LearningCreateAction /></View>}
+              {p4 ? null : <ActiveCommunityFilters selected={communities} onRemove={value=>setCommunities(previous=>previous.filter(item=>item!==value))} onClear={()=>setCommunities([])} />}
+              {!embedded && teacherManagementInApp && <View style={explore.toolbar}><LearningCreateAction /></View>}
+              {p4 ? <>
+                <View style={exploreStyles.searchRow}>
+                  <Input variant="search" style={exploreStyles.field} accessibilityLabel="Buscar clases" placeholder="¿Qué te gustaría practicar?" value={query} onChangeText={setQuery} onClear={() => setQuery("")} />
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Filtrar clases" activeOpacity={ds.opacity.pressed} onPress={() => setFilters(true)} style={exploreStyles.filter}><Icon name="options-outline" size={ds.iconSize.lg} color={ds.colors.icon.default} /></TouchableOpacity>
+                </View>
+                <View style={exploreStyles.filters}>
+                  {switcher}
+                  <Chips value={specialty} onChange={setSpecialty} options={[{value:"",label:"Todas las prácticas"},...specs.map(value=>({value,label:value}))]} />
+                </View>
+                <P4ClassList
+                  activities={activities}
+                  external={listedExternalClasses}
+                  data={data}
+                  filtered={!!(date || dateTo)}
+                  expanded={allWeek}
+                  onExpand={() => setAllWeek(true)}
+                  onOpen={id => nav.navigate("LearningActivity", {id})}
+                  onOpenExternal={id => nav.navigate("ExternalCatalogDetail", {id})}
+                />
+              </> : <>
               <View style={explore.search}>
                 <Icon name="search" size={ds.iconSize.md} color={ds.colors.text.secondary} />
                 <TextInput accessibilityLabel="Buscar clases o lugares" placeholder="¿Qué te gustaría practicar?" placeholderTextColor={ds.colors.text.secondary} value={query} onChangeText={setQuery} style={explore.searchInput} returnKeyType="search" />
@@ -175,7 +274,8 @@ export function LearningExplore({ embedded = false }: { embedded?: boolean }) {
               <DiscoverPathCards selected={communities} onToggle={value=>setCommunities(previous=>previous.includes(value)?previous.filter(item=>item!==value):[...previous,value])} onClear={()=>setCommunities([])} />
               <Chips value={specialty} onChange={setSpecialty} options={[{value:"",label:"Todas las prácticas"},...specs.map(value=>({value,label:value}))]} />
               {tab === "activity" ? <>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ver mi agenda y reservas" onPress={() => nav.navigate("LearningMine")} style={explore.mineLink}><Text style={explore.actionLabel}>Mi agenda y reservas</Text><Icon name="chevron-forward" size={ds.iconSize.md} color={ds.colors.icon.default} /></TouchableOpacity>
+                {/* Inside the Actividades tab, "Mis reservas" already lists the agenda. */}
+                {embedded || hideMineLink ? null : <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ver mi agenda y reservas" onPress={() => nav.navigate("LearningMine")} style={explore.mineLink}><Text style={explore.actionLabel}>Mi agenda y reservas</Text><Icon name="chevron-forward" size={ds.iconSize.md} color={ds.colors.icon.default} /></TouchableOpacity>}
                 {myClasses.length + myRequestedClasses.length + myRequestedActivities.length > 0 ? <>
                 <Text accessibilityRole="header" style={explore.sectionTitle}>Mis clases</Text>
                 <Text style={explore.sectionHint}>Inscripciones y solicitudes pendientes</Text>
@@ -190,6 +290,7 @@ export function LearningExplore({ embedded = false }: { embedded?: boolean }) {
                 <Text accessibilityRole="header" style={explore.sectionTitle}>Lugares para practicar</Text>
                 {profiles.map(profile => <ProfileCard key={profile.id} profile={profile} onPress={() => nav.navigate("LearningProfile", {id:profile.id})} />)}
                 {listedExternalPlaces.map(item => <ExternalPlaceCard key={item.id} item={item} onPress={() => nav.navigate("ExternalCatalogDetail", {id:item.id})} />)}
+              </>}
               </>}
               {(tab === "activity" ? activities.length + listedExternalClasses.length : profiles.length + listedExternalPlaces.length) === 0 && (
                 <View style={explore.empty}>
@@ -285,7 +386,7 @@ export function LearningProfileDetail() {
                 {modalityLabels[p.modality]}
                 {p.location ? ` · ${p.location}` : ""}
               </Text>
-              {data.access.managed_ids.includes(p.id) && (
+              {teacherManagementInApp && data.access.managed_ids.includes(p.id) && (
                 <Link
                   label="Editar perfil"
                   onPress={() =>
@@ -342,7 +443,8 @@ export function LearningActivityDetail() {
     q = useLearningData(),
     action = useLearningAction();
   const activity = q.data?.activities.find(item => item.id === id);
-  const canManage = Boolean(activity && q.data?.access.managed_ids.includes(activity.organizer_id));
+  // Management lives in the portal; the in-app editors are hidden unless the build flag is on.
+  const canManage = teacherManagementInApp && Boolean(activity && q.data?.access.managed_ids.includes(activity.organizer_id));
   const canEdit = canManage && activity && !["cancelled", "completed"].includes(activity.status);
   return (
     <Page title="Actividad" headerAction={<View style={{flexDirection:"row",gap:ds.spacing[1]}}>
@@ -382,8 +484,8 @@ export function LearningActivityDetail() {
                   onPress={internalPlace ? () => nav.navigate("LearningProfile", {id:internalPlace.id}) : externalPlace ? () => nav.navigate("ExternalCatalogDetail", {id:externalPlace.id}) : undefined} />;
               })() : null}
               <LearningAbout description={a.description} />
-              <LearningPriceCard amount={Number(a.price) === 0 ? "Gratis" : new Intl.NumberFormat("es-AR", {style:"currency",currency:a.currency,minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(a.price))} currency={Number(a.price) > 0 ? a.currency : undefined} unit={a.kind === "course" ? "curso completo" : "entrada individual"} capacity={a.capacity > 0 ? Math.max(0,a.capacity-a.reserved_count) : undefined} />
               <LearningSchedule sessions={sessions} timezone={a.timezone} teachers={data.profiles.filter(profile => a.teacher_ids.includes(profile.id)).map(profile => profile.name).join(" · ")} />
+              <LearningPriceCard amount={Number(a.price) === 0 ? "Gratis" : new Intl.NumberFormat("es-AR", {style:"currency",currency:a.currency,minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(a.price))} currency={Number(a.price) > 0 ? a.currency : undefined} unit={a.kind === "course" ? "curso completo" : "entrada individual"} capacity={a.capacity > 0 ? Math.max(0,a.capacity-a.reserved_count) : undefined} />
               <LearningInviteButton onPress={() => setInviteVisible(true)} />
               <EventInviteSheet classInvite={{id:a.id,title:a.title,date:sessions[0] ? formatSession(sessions[0],a.timezone) : undefined,url:`com.gurudevelopers.vibes://learning/${a.id}`}} visible={inviteVisible} onClose={()=>setInviteVisible(false)} onDiscover={()=>nav.navigate("Tab",{screen:"Discover"})} />
               {paid && a.kind === "course" ? <Text style={ui.body}>Los pagos desde Vibes todavía no están disponibles.</Text> : null}
@@ -446,7 +548,7 @@ export function LearningActivityDetail() {
                   }
                 />
               )}
-              {mine && (
+              {mine && teacherManagementInApp && (
                 <>
                   <LearningActionDock>
                   <Button
@@ -795,7 +897,11 @@ export function LearningRoster() {
                   la actividad esté cancelada.
                 </Text>
               )}
-              {roster.isPending && <Empty text="Cargando alumnos…" />}
+              {roster.isPending && (
+                <SkeletonGroup label="Cargando alumnos">
+                  {[0, 1, 2].map((index) => <CardRowSkeleton key={index} cardStyle={ui.card} lines={[{ text: "title", width: "60%" }, { text: "body", width: "45%" }]} />)}
+                </SkeletonGroup>
+              )}
               {roster.isError && (
                 <View style={ui.notice}>
                   <Text style={ui.body}>{learningError(roster.error)}</Text>
@@ -1365,6 +1471,7 @@ export function LearningActivityEditor() {
 }
 
 const explore = StyleSheet.create({
+  p4Section: { gap: ds.spacing[3] },
   toolbar: {flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:ds.spacing[2]},
   subtitle: {flex:1,...ds.textStyles.body,color:ds.colors.text.secondary},
   iconButton: {width:44,height:44,borderRadius:ds.radii.lg,alignItems:"center",justifyContent:"center",backgroundColor:ds.withAlpha(ds.colors.base.inkSoft, ds.opacity.subtle)},
