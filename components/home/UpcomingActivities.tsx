@@ -11,6 +11,7 @@ import { useActivitiesFlags } from "../../src/featureFlags/useActivitiesFlags";
 import { useCheckoutProcessing, useOrganizerProfilePhoto, useStudentSessions } from "../../src/sessions/sessionsQueries";
 import { CHECKOUT_PROCESSING_LABEL } from "../../src/sessions/checkoutReturn";
 import { useStudioStudentQuery } from "../../src/learning/studioStudentQueries";
+import type { StudioBooking, StudioStudentData } from "../../src/learning/studioStudent";
 import { homeActivities, homeActivitiesNotice } from "../../src/sessions/homeActivities";
 import { SESSION_TIMEZONE, sessionNeedsStudent, sessionWhen, type StudentSession } from "../../src/sessions/sessions";
 import * as ds from "../../src/theme/tokens";
@@ -42,6 +43,7 @@ export default function UpcomingActivities() {
       {data.nextClass ? (
         <ClassActivityRow
           title={data.nextClass.title}
+          facilitatorName={classFacilitatorName(classes.data, data.nextClass)}
           startsAt={data.nextClass.starts_at}
           endsAt={data.nextClass.ends_at}
           timezone={data.nextClass.timezone}
@@ -55,29 +57,38 @@ export default function UpcomingActivities() {
   );
 }
 
+function classFacilitatorName(studio: StudioStudentData | undefined, booking: StudioBooking) {
+  if (!studio) return undefined;
+  const session = studio.sessions.find(item => item.id === booking.session_id);
+  const activity = studio.activities.find(item => item.id === session?.activity_id)
+    ?? studio.activities.find(item => item.organizer_id === booking.organizer_id);
+  const fromActivity = activity?.organizer_name?.trim();
+  if (fromActivity) return fromActivity;
+  return studio.routines.find(item => item.organizer_id === booking.organizer_id)?.organizer_name?.trim() || undefined;
+}
+
 function SessionActivityRow({ session, onPress }: { session: StudentSession; onPress: () => void }) {
   const photo = useOrganizerProfilePhoto(session.organizer_id);
   const checkoutProgress = useCheckoutProcessing(session.order_id);
   const needsPay = sessionNeedsStudent(session) === "pay";
   const when = sessionWhen(session);
-  const name = session.organizer_name;
+  const title = session.title?.trim() || "Sesión";
+  const name = session.organizer_name?.trim();
   const paymentTag = checkoutProgress.isProcessing ? CHECKOUT_PROCESSING_LABEL : needsPay ? "Pago pendiente" : null;
   return (
     <TouchableOpacity
       accessibilityRole="button"
-      accessibilityLabel={`Ver sesión con ${name}, ${when}${paymentTag ? `, ${paymentTag}` : ""}`}
+      accessibilityLabel={`Ver ${title}${name ? `, ${name}` : ""}, ${when}${paymentTag ? `, ${paymentTag}` : ""}`}
       activeOpacity={ds.opacity.pressed}
       onPress={onPress}
       style={s.compactCard}
     >
       <Avatar uri={photo.data} size={ds.componentSize.cardThumb} shape="rounded" borderRadius={ds.radii.md} style={s.photo} />
       <View style={s.copy}>
-        <Text style={s.title} numberOfLines={2}>{name}</Text>
+        <Text style={s.title} numberOfLines={2}>{title}</Text>
+        {name ? <Text style={s.meta} numberOfLines={1}>{name}</Text> : null}
         <Text style={s.meta}>{when}</Text>
-        <View style={s.tags}>
-          {session.title ? <Tag label={session.title} /> : null}
-          {paymentTag ? <Tag label={paymentTag} /> : null}
-        </View>
+        {paymentTag ? <View style={s.tags}><Tag label={paymentTag} /></View> : null}
       </View>
     </TouchableOpacity>
   );
@@ -85,12 +96,14 @@ function SessionActivityRow({ session, onPress }: { session: StudentSession; onP
 
 function ClassActivityRow({
   title,
+  facilitatorName,
   startsAt,
   endsAt,
   timezone,
   onPress,
 }: {
   title: string;
+  facilitatorName?: string;
   startsAt: string;
   endsAt: string;
   timezone?: string;
@@ -101,10 +114,11 @@ function ClassActivityRow({
   const start = new Date(startsAt).toLocaleTimeString("es-AR", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const end = new Date(endsAt).toLocaleTimeString("es-AR", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const when = `${day} · ${start}–${end}`;
+  const who = facilitatorName?.trim();
   return (
     <TouchableOpacity
       accessibilityRole="button"
-      accessibilityLabel={`Ver clase ${title}, ${when}`}
+      accessibilityLabel={`Ver clase ${title}${who ? `, ${who}` : ""}, ${when}`}
       activeOpacity={ds.opacity.pressed}
       onPress={onPress}
       style={s.compactCard}
@@ -114,6 +128,7 @@ function ClassActivityRow({
       </View>
       <View style={s.copy}>
         <Text style={s.title} numberOfLines={2}>{title}</Text>
+        {who ? <Text style={s.meta} numberOfLines={1}>{who}</Text> : null}
         <Text style={s.meta}>{when}</Text>
       </View>
     </TouchableOpacity>

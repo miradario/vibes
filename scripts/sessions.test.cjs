@@ -293,18 +293,27 @@ test('processing payment is provisional, stops for paid/offline/cancelled and ex
  assert.equal(order.payment_status,'pending');
 });
 
-test('Home upcoming session row matches challenge rows: facilitator title, service Tag, no Próxima sesión label, no chevron',()=>{
+test('Home upcoming rows show the activity title above the facilitator name, without an extra photo',()=>{
   const src=fs.readFileSync('components/home/UpcomingActivities.tsx','utf8');
   assert.match(src,/SessionActivityRow/);
   assert.match(src,/organizer_name/);
   assert.match(src,/useOrganizerProfilePhoto/);
-  assert.match(src,/<Tag label={session.title}/);
+  assert.match(src,/session.title\?\.trim\(\) \|\| "Sesión"/);
+  assert.match(src,/numberOfLines=\{2\}>\{title\}/);
+  assert.match(src,/name \? <Text style=\{s.meta\} numberOfLines=\{1\}>\{name\}/);
+  assert.match(src,/who \? <Text style=\{s.meta\} numberOfLines=\{1\}>\{who\}/);
+  assert.match(src,/classFacilitatorName/);
+  assert.doesNotMatch(src,/<Tag label={session.title}/);
   assert.match(src,/<Tag label={paymentTag}/);
   assert.match(src,/CHECKOUT_PROCESSING_LABEL/);
   assert.doesNotMatch(src,/Próxima sesión/);
   assert.doesNotMatch(src,/Próxima clase/);
   assert.equal((src.match(/chevron-forward/g)||[]).length,1); // only the pending-payment/confirm alert
   assert.match(src,/ClassBookingDetail/);
+  assert.match(src,/<Avatar uri=\{photo.data\}/);
+  const classRow=src.slice(src.indexOf('function ClassActivityRow'), src.indexOf('const s = StyleSheet'));
+  assert.doesNotMatch(classRow,/Avatar/);
+  assert.match(classRow,/calendar-outline/);
   const list=fs.readFileSync('supabase/migrations/20261125154818_session_payments.sql','utf8');
   const start=list.indexOf("if p_action <> 'list'");
   const chunk=list.slice(start, list.indexOf('end $$', start));
