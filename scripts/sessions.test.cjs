@@ -31,8 +31,8 @@ test('tab switcher only with both kinds; section mine opens Mis actividades',()=
 });
 
 test('tab label and kinds follow the clases/sesiones flags',()=>{
- assert.equal(acts.activitiesTabLabel({clases:true,sesiones:false}),'Clases');
- assert.equal(acts.activitiesTabLabel({clases:false,sesiones:true}),'Sesiones');
+ assert.equal(acts.activitiesTabLabel({clases:true,sesiones:false}),'Actividades');
+ assert.equal(acts.activitiesTabLabel({clases:false,sesiones:true}),'Actividades');
  assert.equal(acts.activitiesTabLabel({clases:true,sesiones:true}),'Actividades');
  assert.equal(acts.activitiesTabVisible({clases:false,sesiones:false}),false);
  assert.deepEqual(plain(acts.activitiesKinds({clases:true,sesiones:true})),['classes','sessions']);

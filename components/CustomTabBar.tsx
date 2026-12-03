@@ -106,7 +106,7 @@ const getRouteLabel = (
   label: BottomTabBarProps["descriptors"][string]["options"]["tabBarLabel"],
   title?: string
 ) => {
-  // ClassesTab is named after the flags: Clases, Sesiones or Actividades.
+  // ClassesTab is always labeled Actividades (Agus, 3/12).
   if ((routeName === "EventsTab" || routeName === "ClassesTab") && typeof label === "string") return label;
   if (labelByRoute[routeName]) return labelByRoute[routeName];
   if (typeof label === "string") return label;

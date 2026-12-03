@@ -1,12 +1,11 @@
-// Pure helpers for the "Clases / Sesiones / Actividades" tab, driven by the `clases` and
-// `sesiones` flags. Kept free of React so scripts/*.test.cjs can load it directly.
+// Pure helpers for the Actividades tab, driven by the `clases` and `sesiones` flags.
+// Kept free of React so scripts/*.test.cjs can load it directly.
 export type ActivitiesFlags = { clases: boolean; sesiones: boolean };
 export type ActivitiesKind = "classes" | "sessions";
 
-export function activitiesTabLabel({ clases, sesiones }: ActivitiesFlags): string {
-  if (clases && sesiones) return "Actividades";
-  if (sesiones) return "Sesiones";
-  return "Clases";
+/** Bottom bar: siempre "Actividades" (Agus, 3/12), aunque solo esté prendido `sesiones` o `clases`. */
+export function activitiesTabLabel(_flags: ActivitiesFlags): string {
+  return "Actividades";
 }
 
 export function activitiesTabVisible({ clases, sesiones }: ActivitiesFlags): boolean {

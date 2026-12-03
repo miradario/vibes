@@ -6,20 +6,18 @@ import ScreenContainer from "../components/ScreenContainer";
 import SegmentedControl from "../components/ui/SegmentedControl";
 import ActivitiesHeader from "../components/activities/ActivitiesHeader";
 import MyReservations, { type ExploreRange } from "../components/activities/MyReservations";
-import ProfessionalsExplore from "../components/sessions/ProfessionalsExplore";
 import SessionSheet from "../components/sessions/SessionSheet";
-import { Page } from "../components/learning/LearningUI";
 import { LearningCreateAction, LearningExplore } from "./Learning";
 import { useActivitiesFlags } from "../src/featureFlags/useActivitiesFlags";
-import { activitiesSwitcherOptions, opensReservations, teacherManagementInApp, type ActivitiesKind } from "../src/featureFlags/activities";
+import { opensReservations, teacherManagementInApp, type ActivitiesKind } from "../src/featureFlags/activities";
 import { useMyBookings, useActivitiesPrefs } from "../src/activities/myBookingsQueries";
 import { activeUpcoming, defaultActivitiesView, mineMenuSubtitle, type ActivitiesView, type MyBooking } from "../src/activities/myBookings";
 import { useLocalDay } from "../src/hooks/useLocalDay";
 import { getBottomTabContentPadding } from "../src/lib/tabBarLayout";
 import * as ds from "../src/theme/tokens";
 
-/** Subtítulo de Explorar en el menú (Figma P4.2 / P4.5), según los flags `clases` / `sesiones`. */
-const exploreSubtitle = (kinds: ActivitiesKind[]) => kinds.length > 1 ? "Clases y sesiones" : kinds[0] === "sessions" ? "Sesiones" : "Clases";
+/** Subtítulo de Explorar en el menú. Por ahora Explorar muestra solo clases (Agus, 3/12). */
+const EXPLORE_SUBTITLE = "Clases";
 
 type Params = { view?: ActivitiesView; from?: string; to?: string; section?: string; kind?: ActivitiesKind; sessionId?: string } | undefined;
 
@@ -27,9 +25,9 @@ type Params = { view?: ActivitiesView; from?: string; to?: string; section?: str
  * Pestaña Actividades (ClassesTab), Prototipo 4: un solo tab sin pestañas internas. El título es el
  * selector entre Mis actividades y Explorar. Abre en Mis actividades si la persona reservó alguna vez y en
  * Explorar si nunca reservó. Mis actividades tiene lista y calendario (Mes / Semana) y recuerda la vista.
- * Explorar (P4.4 / P4.13) tiene el selector Clases / Sesiones si están los dos flags. Las sesiones
- * abren su detalle como bottom sheet (P4.15). `section: "mine"` (Home, checkout, SessionDetail)
- * abre Mis actividades.
+ * Explorar muestra por ahora solo las clases (Agus, 3/12): sin selector Clases / Sesiones y sin la
+ * lista de sesiones. Las sesiones reservadas siguen en Mis actividades y abren su detalle como
+ * bottom sheet (P4.15). `section: "mine"` (Home, checkout, SessionDetail) abre Mis actividades.
  */
 export default function ClassesHub() {
   const navigation = useNavigation<any>();
@@ -44,8 +42,6 @@ export default function ClassesHub() {
   const everBooked = prefs.everBooked || loadedEverBooked;
   const [view, setView] = useState<ActivitiesView | null>(null);
   const [range, setRange] = useState<ExploreRange | null>(null);
-  const [kind, setKind] = useState<ActivitiesKind>(flags.kinds[0] ?? "classes");
-  const activeKind = flags.kinds.includes(kind) ? kind : flags.kinds[0] ?? "classes";
   const [sheetId, setSheetId] = useState<string | null>(null);
   // `now` se recalcula al cambiar de día o de datos; alcanza para "En 2 h" y la lista de próximas.
   const now = useMemo(() => Date.now(), [day, bookings]);
@@ -70,7 +66,6 @@ export default function ClassesHub() {
     }
     if (!params?.view) return;
     setView(params.view);
-    if (params.kind) setKind(params.kind);
     if (params.view === "explore" && params.from) setRange({ from: params.from, to: params.to ?? params.from });
   }, [params, navigation]);
 
@@ -78,7 +73,6 @@ export default function ClassesHub() {
   const pending = activeUpcoming(bookings, now).some(item => item.action);
   const explore = (next?: ExploreRange) => {
     setRange(next ?? null);
-    if (next && flags.kinds.includes("classes")) setKind("classes");
     setView("explore");
   };
   const open = (booking: MyBooking) => booking.kind === "session"
@@ -86,8 +80,6 @@ export default function ClassesHub() {
     : navigation.navigate(booking.target.route, { id: booking.target.id });
   const sheetSession = sheetId ? sessions.find(item => item.id === sheetId) ?? null : null;
   const sheetPhoto = sheetSession ? bookings.find(item => item.target.id === sheetSession.id)?.facilitatorPhotoUrl : null;
-  const switcherOptions = activitiesSwitcherOptions(flags.kinds);
-  const switcher = switcherOptions.length ? <SegmentedControl<ActivitiesKind> options={switcherOptions} selected={activeKind} onChange={setKind} /> : null;
   const showToggle = current === "mine" && everBooked;
   const right = current === "explore" ? (flags.clases && teacherManagementInApp ? <LearningCreateAction /> : null) : showToggle ? (
     <SegmentedControl
@@ -105,15 +97,14 @@ export default function ClassesHub() {
           view={current}
           pending={pending}
           mineSubtitle={mineMenuSubtitle(bookings, everBooked, now)}
-          exploreSubtitle={exploreSubtitle(flags.kinds)}
+          exploreSubtitle={EXPLORE_SUBTITLE}
           onChange={next => { setRange(null); setView(next); }}
           right={right}
         />
       </View>
       {view === null ? null : current === "explore" ? (
-        activeKind === "classes"
-          ? <LearningExplore embedded hideMineLink range={range} switcher={switcher} />
-          : <Page title="Sesiones" embedded><ProfessionalsExplore switcher={switcher} /></Page>
+        // switcher={null} mantiene el layout P4 (búsqueda, filtros, Esta semana) sin el selector Clases / Sesiones.
+        <LearningExplore embedded hideMineLink range={range} switcher={null} />
       ) : (
         <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />} contentContainerStyle={[styles.content, { paddingBottom: getBottomTabContentPadding(insets.bottom, ds.spacing[12]) }]}>
           <MyReservations
